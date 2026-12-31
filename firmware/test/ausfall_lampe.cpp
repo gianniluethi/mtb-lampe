@@ -13,7 +13,7 @@ static void welt() {
   adc = [](uint32_t) { double v = volt*27/127/3*4096; return (uint32_t)(v < 0 ? 0 : v > 4095 ? 4095 : v); };
   funk::paket = [](uint8_t* b) { Quat q = stellung(bikeW + kopfGier + 25, kopfNick);     // +25: Helm und Bike haben nie dieselbe Nullrichtung
     blick::Paket p = blick::packen({ (float)q.w, (float)q.x, (float)q.y, (float)q.z }, 0, helmAkku, sitz, gelerntH);
-    if (muell) { static int n = 0; for (auto& v : p.q) v = n % 2 ? 0 : (int16_t)(rng() % 9000); if (n++ % 3 == 0) p.akku = 200; }
+    if (muell) { static int n = 0; for (int i = 0; i < 4; i++) p.q[i] = n % 2 ? 0 : (int16_t)(rng() % 9000); if (n++ % 3 == 0) p.akku = 200; }
     memcpy(b, &p, sizeof p); return (int)sizeof p; };
 }
 static void lauf(double s) { uint64_t e = us + (uint64_t)(s*1e6); while (us < e) { loop(); weiter(20); } }

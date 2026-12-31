@@ -84,7 +84,7 @@ int main() {
     PRUEF(!s(30, [](int, int16_t* v) { v[0] = v[4] = 0; }), "Sensorwache: 0.1 s genau gleiche Werte sind es nicht");
     PRUEF(!s(10, [](int, int16_t* v) { v[2] = 32767; }) && !s(10, [](int, int16_t* v) { v[0] = -32768; }), "Sensorwache: Drehrate am Anschlag ist es nicht");
     PRUEF(s(200, [](int, int16_t* v) { v[5] = 100; }) && !s(400, [](int, int16_t* v) { v[5] = 100; }), "Sensorwache: 1 s Sprung ist erlaubt, 2 s Schwerelosigkeit nicht"); }
-  { Paket p = packen({1,0,0,0}, 0, 50, 1, true), n = p, a = p, f = p; for (auto& q : n.q) q = 0; a.akku = 200; f.gelernt = 7; PRUEF(gueltig(p) && !gueltig(n) && !gueltig(a) && !gueltig(f), "Pakete: Nullen, Akku 200 %% und fremdes Format werden verworfen"); }
+  { Paket p = packen({1,0,0,0}, 0, 50, 1, true), n = p, a = p, f = p; for (int i = 0; i < 4; i++) n.q[i] = 0; a.akku = 200; f.gelernt = 7; PRUEF(gueltig(p) && !gueltig(n) && !gueltig(a) && !gueltig(f), "Pakete: Nullen, Akku 200 %% und fremdes Format werden verworfen"); }
   { auto tasten = [](std::function<bool(int)> unten, int ms) { Taster t; int k = 0, l = 0; for (int i = 0; i < ms; i++) { auto d = t.neu(unten(i), i); k += d == Taster::KURZ; l += d == Taster::LANG; } return k*10 + l; };
     PRUEF(tasten([](int i) { return i > 100 && i < 300; }, 600) == 10 && tasten([](int i) { return i > 100 && i < 1900; }, 2500) == 1, "Taster: kurz zaehlt einmal kurz, lang einmal lang");
     PRUEF(tasten([](int i) { return i > 100 && i < 120; }, 600) == 0, "Taster: 20 ms Stoerung zaehlt nicht");
