@@ -9,10 +9,12 @@ namespace blick {
 
 // ---------- Einstellungen ----------
 const float SCHWENK_MAX = 60, NEIG_HOCH = 5, NEIG_RUNTER = -25;  // Blendschutz-Grenzen
+const float KOPF_MAX = 100, KOPF_MAX_S = 2;  // weiter dreht niemand den Kopf: laenger als 2 s heisst, der Bezug stimmt nicht mehr
 const float AUGE_H = 1.65f, LAMPE_H = 1.05f, AUGE_DX = 0.38f;    // m: an deinem Bike nachmessen
 const float TEMPO_MAX = 420;            // Grad/s, knapp unter Servo-Leerlauf bei fast leerem 2S-Akku (430 bei 6.4 V)
 const float NOTFALL_NEIG = -8;          // Lampenstellung ohne Helmsignal
 const uint32_t FUNK_HALTEN_MS = 300;    // so lange letzte Richtung halten
+const uint32_t SENSOR_LUECKE_MS = 100;  // laenger ohne Messwert: die Drehung dazwischen fehlt, neu kalibrieren
 const float VORHALT_S = 0.020f;         // Helm rechnet die Funkverzoegerung voraus
 const float NULL_WANDERN = 1.0f;        // Grad/s: so weit darf der gelernte Nullpunkt spaeter noch wandern (Temperatur)
 const uint8_t HELM_AKKU_TIEF = 20;      // Prozent
@@ -42,6 +44,25 @@ inline Q schritt(Q q, V3 g, float dt) {            // g in rad/s, Koerperachsen
 inline uint32_t alterMs(uint32_t jetzt, uint32_t paket) { int32_t d = (int32_t)(jetzt - paket); return d < 0 ? 0 : (uint32_t)d; }
 inline float gier(Q q) { V3 v = dreh(q, { 1, 0, 0 }); return atan2f(v.y, v.x); }
 
+// ---------- Sind die Rohwerte glaubwuerdig? (Drehrate x/y/z, Beschleunigung x/y/z) ----------
+class Sensorwache {
+ public:
+  bool neu(const int16_t v[6]) {                   // false = diesen Werten nicht trauen
+    bool gleich = true, satt = false; float a2 = 0;
+    for (int i = 0; i < 6; i++) {
+      gleich = gleich && v[i] == alt[i]; alt[i] = v[i];
+      if (i < 3) satt = satt || v[i] > 32700 || v[i] < -32700; else a2 += (float)v[i]*v[i];
+    }
+    zaehl(nGleich, gleich);                        // ein echter Sensor rauscht immer
+    zaehl(nSatt, satt);                            // schneller als der Messbereich: Drehung ist verloren
+    zaehl(nLeer, a2 < 820.f*820.f);                // unter 0.2 g: so lange faellt niemand
+    return nGleich < 20 && nSatt < 5 && nLeer < 300;
+  }
+ private:
+  int16_t alt[6] = { 0, 0, 0, 0, 0, 0 }; uint16_t nGleich = 0, nSatt = 0, nLeer = 0;
+  static void zaehl(uint16_t& n, bool ja) { n = ja ? (n < 1000 ? n + 1 : n) : 0; }
+};
+
 // ---------- Lage aus Drehraten- und Beschleunigungssensor ----------
 class Lage {
  public:
@@ -49,10 +70,16 @@ class Lage {
   V3 bias { 0, 0, 0 };
   bool bereit = false;
   bool gelernt = false;                            // Nullpunkt der Drehrate ist bekannt
+  // Nach einer Messluecke: Lage neu aus der Schwerkraft holen, der gelernte Nullpunkt bleibt
+  void neustart() { bereit = false; seit = 0; t = 0; unruhe = 1; }
+  bool steht() const { return bereit && seit > 1 && unruhe < 0.2f; }        // Bike steht: 12 Grad/s, wenig Ruetteln
   void neu(V3 g, V3 a, float dt) {                 // g rad/s, a in g
     float an = sqrtf(a.x*a.x + a.y*a.y + a.z*a.z);
     ruhe(g, an, dt);
     g = { g.x - bias.x, g.y - bias.y, g.z - bias.z };
+    seit += dt;
+    float u = sqrtf(g.x*g.x + g.y*g.y + g.z*g.z) + fabsf(an - 1);
+    unruhe += (dt < 0.4f ? dt/0.4f : 1)*(u - unruhe);
     if (!bereit && an > 0.8f && an < 1.2f) {       // Start: Schwerkraft uebernehmen
       float roll = atan2f(a.y, a.z), nick = atan2f(-a.x, sqrtf(a.y*a.y + a.z*a.z));
       q = norm(mal({ cosf(nick/2), 0, sinf(nick/2), 0 }, { cosf(roll/2), sinf(roll/2), 0, 0 }));
@@ -60,13 +87,13 @@ class Lage {
     } else if (an > 0.7f && an < 1.3f) {           // Stoesse ignorieren, sonst sanft nachfuehren
       V3 o = dreh(konj(q), { 0, 0, 1 });
       V3 e { (a.y*o.z - a.z*o.y)/an, (a.z*o.x - a.x*o.z)/an, (a.x*o.y - a.y*o.x)/an };
-      const float kp = gelernt ? 0.10f : 0.35f;    // schwach, damit Bremsen und Kurven die Lage kaum verziehen
+      const float kp = seit < 3 ? 2.0f : gelernt ? 0.10f : 0.35f;   // nach dem Start schnell, dann schwach, damit Bremsen und Kurven die Lage kaum verziehen
       g = { g.x + kp*e.x, g.y + kp*e.y, g.z + kp*e.z };
     }
     q = schritt(q, g, dt);
   }
  private:
-  V3 mitte { 0, 0, 0 }, start { 0, 0, 0 }; float t = 0;
+  V3 mitte { 0, 0, 0 }, start { 0, 0, 0 }; float t = 0, seit = 0, unruhe = 1;
   void ruhe(V3 g, float an, float dt) {            // Nullpunkt lernen, wenn 1 s alles still ist
     V3 d { g.x - mitte.x, g.y - mitte.y, g.z - mitte.z };
     float ab = sqrtf(d.x*d.x + d.y*d.y + d.z*d.z), gr = sqrtf(g.x*g.x + g.y*g.y + g.z*g.z);
@@ -94,6 +121,12 @@ inline Paket packen(Q q, uint8_t nr, uint8_t akku, uint16_t sitzung, bool gelern
 }
 inline Q auspacken(const Paket& p) { return norm({ p.q[0]/32767.f, p.q[1]/32767.f, p.q[2]/32767.f, p.q[3]/32767.f }); }
 
+// Nullen, Datenmuell oder ein fremdes Format gelten nicht als Signal
+inline bool gueltig(const Paket& p) {
+  float s = 0; for (int i = 0; i < 4; i++) { float v = p.q[i]/32767.f; s += v*v; }
+  return s > 0.95f && s < 1.05f && p.akku <= 100 && p.gelernt <= 1;
+}
+
 // ---------- Kopfrichtung relativ zum Lenker ----------
 struct Winkel { float schwenk, neig; };
 class Richtung {
@@ -104,7 +137,7 @@ class Richtung {
     aH = norm(mal(konj(helm), umZ(gier(helm))));
     aL = norm(mal(konj(lenker), umZ(gier(lenker))));
     psi = gier(lenker) - gier(helm);
-    kalibriert = true;
+    kalibriert = true; fern = 0; alt = 0;
   }
   // Nach einem Neustart des Helms gilt die alte Kalibrierung nicht mehr: lieber fest geradeaus als falsch
   void pruefen(uint16_t helmSitzung) { if (helmSitzung != sitzung) kalibriert = false; }
@@ -113,13 +146,17 @@ class Richtung {
     v = dreh(umZ(psi), v);
     v = dreh(konj(mal(lenker, aL)), v);
     Winkel w { atan2f(v.y, v.x)/RAD, asinf(klemm(v.z, -1, 1))/RAD };
+    if (v.x*v.x + v.y*v.y < 0.0625f) { w.schwenk = alt; return w; }         // Blick fast senkrecht: seitlich ist unbestimmt
+    alt = w.schwenk;
+    if (fabsf(w.schwenk) > KOPF_MAX) { fern += dt; if (fern > KOPF_MAX_S) kalibriert = false; return w; }
+    fern = 0;
     // Drift: im Mittel schaut man nach vorne, also Nullpunkt langsam nachziehen
     float tau = fabsf(w.schwenk) < 20 ? 25.f : 60.f;
     psi -= w.schwenk*RAD*dt/tau;
     return w;
   }
  private:
-  Q aH { 1, 0, 0, 0 }, aL { 1, 0, 0, 0 }; float psi = 0; uint16_t sitzung = 0;
+  Q aH { 1, 0, 0, 0 }, aL { 1, 0, 0, 0 }; float psi = 0, fern = 0, alt = 0; uint16_t sitzung = 0;
 };
 
 // Lampe sitzt tiefer und weiter vorne als das Auge: gleicher Bodenpunkt, anderer Winkel
@@ -135,18 +172,19 @@ class Regler {
   Winkel ist { 0, NOTFALL_NEIG };
   bool notfall = true;
   Winkel neu(Winkel kopf, uint32_t signalAlterMs, bool gueltig, float dt) {
-    notfall = !gueltig || signalAlterMs > FUNK_HALTEN_MS;
-    float maxT = TEMPO_MAX;
-    if (notfall) { ziel = { 0, NOTFALL_NEIG }; maxT = 60; }
-    else if (isfinite(kopf.schwenk) && isfinite(kopf.neig))
-      ziel = { klemm(kopf.schwenk, -SCHWENK_MAX, SCHWENK_MAX), klemm(augeZuLampe(kopf.neig), NEIG_RUNTER, NEIG_HOCH) };
+    if (!(dt > 0)) return ist;
+    if (dt > 0.1f) dt = 0.1f;
+    notfall = !gueltig || signalAlterMs > FUNK_HALTEN_MS || !isfinite(kopf.schwenk) || !isfinite(kopf.neig);
+    maxT = notfall ? 60 : fminf(maxT + 800*dt, TEMPO_MAX);                  // nach einem Notfall in 0.5 s wieder auf volles Tempo
+    if (notfall) ziel = { 0, NOTFALL_NEIG };
+    else ziel = { klemm(kopf.schwenk, -SCHWENK_MAX, SCHWENK_MAX), klemm(augeZuLampe(kopf.neig), NEIG_RUNTER, NEIG_HOCH) };
     ist.schwenk = achse(ist.schwenk, ziel.schwenk, vS, maxT, dt);
     ist.neig = klemm(achse(ist.neig, ziel.neig, vN, maxT, dt), NEIG_RUNTER, NEIG_HOCH);
     ist.schwenk = klemm(ist.schwenk, -SCHWENK_MAX, SCHWENK_MAX);
     return ist;
   }
  private:
-  Winkel ziel { 0, NOTFALL_NEIG }; float vS = 0, vN = 0;
+  Winkel ziel { 0, NOTFALL_NEIG }; float vS = 0, vN = 0, maxT = 60;
   // Ruhig bei kleinen, schnell bei grossen Abweichungen
   static float achse(float x, float z, float& v, float maxT, float dt) {
     float e = z - x, fc = klemm(1.5f + 3.0f*fabsf(e), 1.5f, 35.f);   // Hz
@@ -157,22 +195,44 @@ class Regler {
 };
 
 // ---------- Akku (2S, 7.2 V): das Licht regelt die Lupine selbst, hier geht es nur um die Servos ----------
-const float AKKU_LEER = 6.3f, AKKU_WIEDER = 6.7f, AKKU_MESSFEHLER = 4.5f;   // Volt
+const float AKKU_LEER = 6.3f, AKKU_WIEDER = 6.7f, AKKU_UNMOEGLICH = 9.0f;   // Volt
 class Akku {
  public:
   bool neu(float volt) {                           // true = Lampe darf dem Blick folgen
-    if (volt < AKKU_MESSFEHLER) return folgen;     // so tief liefe der Rechner nicht: Messleitung defekt
-    if (volt < AKKU_LEER) folgen = false; else if (volt > AKKU_WIEDER) folgen = true;
+    // Unter 6.3 V ist der Akku leer oder die Messleitung ab, ueber 9 V fehlt die Masse des Teilers: beides heisst geradeaus
+    if (!(volt >= AKKU_LEER && volt <= AKKU_UNMOEGLICH)) folgen = false; else if (volt > AKKU_WIEDER) folgen = true;
     return folgen;
   }
  private:
   bool folgen = true;
 };
 
-// Quittung nach dem Kalibrieren: 1x nicken = gut, 3x nicken = gut, aber Helm-Akku fast leer,
-// Kopfschuetteln = Nullpunkt noch nicht gelernt, "geradeaus" wird wandern (beide Sensoren 6 s ruhig hinlegen)
+// ---------- Taster: entprellt. Klemmt er schon beim Einschalten, zaehlt er erst nach dem Loslassen ----------
+class Taster {
+ public:
+  enum Druck : uint8_t { NICHTS, KURZ, LANG };
+  Druck neu(bool unten, uint32_t ms) {
+    if (unten != roh) { roh = unten; tRoh = ms; }
+    if (ms - tRoh >= 30) {
+      if (!roh && !fest) frei = true;
+      if (roh != fest) {
+        fest = roh;
+        if (fest) { tDruck = tRoh; erledigt = !frei; }
+        else if (!erledigt) return KURZ;
+      }
+    }
+    if (fest && !erledigt && ms - tDruck > 1000) { erledigt = true; return LANG; }
+    return NICHTS;
+  }
+ private:
+  bool roh = false, fest = false, frei = false, erledigt = false; uint32_t tRoh = 0, tDruck = 0;
+};
+
+// Quittung nach langem Druck: 1x nicken = gut, 3x nicken = gut, aber Helm-Akku fast leer.
+// Kopfschuetteln = nicht kalibriert: Helmsignal fehlt, Bike bewegt sich oder Nullpunkt fehlt (beide 6 s ruhig hinlegen),
+// Akku leer oder Sensor defekt
 enum Geste : uint8_t { KEINE, NICKEN, DREIMAL, SCHUETTELN };
-inline Geste quittung(bool gelernt, uint8_t helmAkku) { return !gelernt ? SCHUETTELN : helmAkku < HELM_AKKU_TIEF ? DREIMAL : NICKEN; }
+inline Geste quittung(bool kalibriert, uint8_t helmAkku) { return !kalibriert ? SCHUETTELN : helmAkku < HELM_AKKU_TIEF ? DREIMAL : NICKEN; }
 inline Winkel zeigen(Winkel w, Geste g, uint32_t ms) {
   uint32_t teil = ms/250;                          // Viertelsekunden: Bewegung, Pause, Bewegung ...
   if (g == NICKEN  && teil == 0) w.neig -= 6;
@@ -181,6 +241,7 @@ inline Winkel zeigen(Winkel w, Geste g, uint32_t ms) {
   return { klemm(w.schwenk, -SCHWENK_MAX, SCHWENK_MAX), klemm(w.neig, NEIG_RUNTER, NEIG_HOCH) };
 }
 inline uint16_t servoUs(float grad, float vorz, float trimUs) {       // KST X08: 1000/1500/2000 us = -60/0/+60
+  if (!isfinite(grad)) grad = 0;
   return (uint16_t)klemm(1500 + trimUs + vorz*grad*500/60, 950, 2050);
 }
 }  // namespace blick

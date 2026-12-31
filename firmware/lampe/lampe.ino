@@ -26,22 +26,29 @@ blick::Akku akku;
 blick::Winkel kopf { 0, 0 };
 volatile bool neuesPaket = false, jeEmpfangen = false;
 volatile uint32_t tPaket = 0;
+volatile uint16_t verbindung = 0;
 blick::Paket paketFunk, paket;                    // paketFunk: vom Funk geschrieben, paket: Arbeitskopie
 blick::Q helm { 1, 0, 0, 0 };
 bool folgen = true, akkuOk = true;
-float akkuV = 7.4f;
-uint32_t tMess = 0, tAkku = 0, tDruck = 0, tQuitt = 0;
+float akkuV = 0;
+uint32_t tAkku = 0, tQuitt = 0, tMeldung = 0;
+volatile uint32_t tFunk = 0;
 blick::Geste geste = blick::KEINE;
-bool gedrueckt = false, langErledigt = false;
+blick::Taster knopf;
+bool sensorOk = false;
 
 void onPaket(BLEClientCharacteristic*, uint8_t* d, uint16_t n) {
-  if (n != sizeof(blick::Paket)) return;
+  blick::Paket p;
+  if (n != sizeof p) return;
+  memcpy(&p, d, n);
+  if (!blick::gueltig(p)) return;                  // zaehlt nicht als Signal
   taskENTER_CRITICAL();
-  memcpy(&paketFunk, d, n); neuesPaket = true; jeEmpfangen = true; tPaket = millis();
+  paketFunk = p; neuesPaket = true; jeEmpfangen = true; tPaket = millis();
   taskEXIT_CRITICAL();
 }
-void onScan(ble_gap_evt_adv_report_t* r) { Bluefruit.Central.connect(r); }
+void onScan(ble_gap_evt_adv_report_t* r) { if (!Bluefruit.Central.connect(r)) Bluefruit.Scanner.resume(); }
 void onVerbunden(uint16_t c) {
+  verbindung = c; tFunk = millis();
   if (!dienst.discover(c) || !richtung.discover() || !richtung.enableNotify()) Bluefruit.disconnect(c);
 }
 void servos(blick::Winkel w) {
@@ -49,20 +56,22 @@ void servos(blick::Winkel w) {
   HwPWM0.writePin(P_SCHWENK, blick::servoUs(w.schwenk, SCHWENK_VORZ, SCHWENK_TRIM));
   HwPWM0.writePin(P_NEIG,    blick::servoUs(w.neig,    NEIG_VORZ,    NEIG_TRIM));
 }
+float akkuMessen() { return analogRead(P_AKKU)*3.0f/4096*127/27; }
+
 void setup() {
   HwPWM0.addPin(P_SCHWENK); HwPWM0.addPin(P_NEIG);
   HwPWM0.begin(); HwPWM0.setClockDiv(PWM_PRESCALER_PRESCALER_DIV_16); HwPWM0.setMaxValue(3003);   // 333 Hz, 1 Schritt = 1 us
-  servos(regler.ist);
+  servos(regler.ist);                              // zuerst geradeaus, erst danach alles, was haengen kann
+  imu::wachhund(1);
   pinMode(P_TASTER, INPUT_PULLUP);
   Serial.begin(115200);
   analogReference(AR_INTERNAL_3_0); analogReadResolution(12);
+  imu::start();                                    // fehlt der Sensor, versucht es loop() jede Sekunde wieder
+  akkuV = akkuMessen();                            // erst jetzt ist der Kondensator am Teiler sicher geladen
 
-  // Ohne Lagesensor bleibt die Lampe geradeaus. Das Licht ist davon unabhaengig.
-  bool ok = false;
-  for (int i = 0; i < 5 && !ok; i++) ok = imu::start();
-  while (!ok) { delay(1000); Serial.println("Lagesensor fehlt"); ok = imu::start(); }
-
+  imu::fuettern();
   Bluefruit.begin(0, 1);
+  imu::fuettern();
   Bluefruit.setName("MTB-Lampe");
   Bluefruit.autoConnLed(false);
   dienst.begin();
@@ -75,39 +84,47 @@ void setup() {
   Bluefruit.Scanner.setInterval(160, 80);
   Bluefruit.Scanner.filterUuid(dienst.uuid);
   Bluefruit.Scanner.start(0);
-  tMess = micros();
-  imu::wachhund();
+  tFunk = millis();
 }
 uint32_t signalAlter() { return jeEmpfangen ? blick::alterMs(millis(), tPaket) : 99999; }
 
+// 5 s ohne Daten: Verbindung neu aufbauen. Noetig, weil ein Verbindungsversuch im Boardpaket kein Zeitlimit hat,
+// zum Beispiel wenn ein fremder Helm mit gleichem PAAR_CODE vorbeifaehrt.
+void funkWache() {
+  uint32_t t = millis();
+  if (signalAlter() < 1000) tFunk = t;
+  if (blick::alterMs(t, tFunk) < 5000) return;
+  tFunk = t;
+  if (Bluefruit.Central.connected()) Bluefruit.disconnect(verbindung);       // danach sucht der Scanner von selbst
+  else { sd_ble_gap_connect_cancel(); Bluefruit.Scanner.stop(); Bluefruit.Scanner.start(0); }
+}
+
 void taster() {                                    // kurz = folgen / fest geradeaus, 1 s halten = geradeaus kalibrieren
-  bool d = digitalRead(P_TASTER) == LOW; uint32_t t = millis();
-  if (d && !gedrueckt) { gedrueckt = true; langErledigt = false; tDruck = t; }
-  if (d && gedrueckt && !langErledigt && t - tDruck > 1000) {
-    langErledigt = true;
-    if (signalAlter() < 200) {
-      blickR.kalibrieren(helm, lage.q, paket.sitzung);
-      geste = blick::quittung(lage.gelernt && paket.gelernt, paket.akku); tQuitt = t;
-    }
+  blick::Taster::Druck d = knopf.neu(digitalRead(P_TASTER) == LOW, millis());
+  if (d == blick::Taster::KURZ) folgen = !folgen;
+  if (d == blick::Taster::LANG) {                  // nur kalibrieren, wenn alles stimmt; sonst schuetteln und alles lassen, wie es ist
+    bool gut = sensorOk && akkuOk && signalAlter() < 200 && lage.gelernt && paket.gelernt && lage.steht();
+    if (gut) { blickR.kalibrieren(helm, lage.q, paket.sitzung); folgen = true; }
+    geste = blick::quittung(gut, paket.akku); tQuitt = millis();
   }
-  if (!d && gedrueckt) { gedrueckt = false; if (!langErledigt && t - tDruck > 30) folgen = !folgen; }
 }
 
 void loop() {
   imu::fuettern();
   taster();
-  blick::V3 g, a;
-  if (!imu::neu(g, a, -1)) {
-    // Faellt der Sensor waehrend der Fahrt aus: nach 100 ms sanft geradeaus, jede Sekunde neu starten
-    static uint32_t tStart = 0;
-    if (micros() - tMess > 100000) {
-      servos(regler.neu(kopf, 99999, false, 0.005f)); delay(5);
-      if (millis() - tStart > 1000) { tStart = millis(); imu::start(); }
-    }
+  funkWache();
+  blick::V3 g, a; float dt;
+  imu::Stand s = imu::lesen(g, a, dt, -1);
+  if (s == imu::AUSFALL) {                         // geradeaus, und danach nur mit neuer Kalibrierung weiter
+    sensorOk = false; blickR.kalibriert = false; lage.neustart();
+    servos(regler.neu(kopf, 99999, false, 0.005f)); delay(5);
+#if DIAGNOSE
+    if (millis() - tMeldung > 1000) { tMeldung = millis(); Serial.println("Lagesensor fehlt oder misst Unsinn"); }
+#endif
     return;
   }
-  uint32_t t = micros(); float dt = (t - tMess)*1e-6f; tMess = t;
-  if (dt <= 0 || dt > 0.05f) dt = 0.0048f;
+  if (s != imu::NEU) return;
+  sensorOk = true;
   lage.neu(g, a, dt);
   if (neuesPaket) {
     taskENTER_CRITICAL(); paket = paketFunk; neuesPaket = false; taskEXIT_CRITICAL();
@@ -120,7 +137,7 @@ void loop() {
 
   if (millis() - tAkku > 50) {
     tAkku = millis();
-    akkuV += 0.02f*(analogRead(P_AKKU)*3.0f/4096*127/27 - akkuV);      // traege, damit Servospitzen nicht zaehlen
+    akkuV += 0.02f*(akkuMessen() - akkuV);            // traege, damit Servospitzen nicht zaehlen
     akkuOk = akku.neu(akkuV);
 #if DIAGNOSE
     static uint8_t z = 0;
@@ -129,7 +146,7 @@ void loop() {
       Serial.print(" | Kopf "); Serial.print(kopf.schwenk, 1); Serial.print(" / "); Serial.print(kopf.neig, 1);
       Serial.print(" | Servo "); Serial.print(regler.ist.schwenk, 1); Serial.print(" / "); Serial.print(regler.ist.neig, 1);
       Serial.print(" | Signal ms "); Serial.print(alter); Serial.print(folgen ? " | folgt" : " | fest");
-      Serial.print(lage.gelernt && paket.gelernt ? " | Nullpunkt ok" : " | Nullpunkt fehlt"); Serial.print(blickR.kalibriert ? " | kalibriert" : " | nicht kalibriert");
+      Serial.print(lage.gelernt && paket.gelernt ? " | Nullpunkt ok" : " | Nullpunkt fehlt"); Serial.print(lage.steht() ? " | steht" : " | bewegt"); Serial.print(blickR.kalibriert ? " | kalibriert" : " | nicht kalibriert");
       Serial.print(" | Helm % "); Serial.print(paket.akku); Serial.print(" | Akku V "); Serial.println(akkuV, 2);
     }
 #endif

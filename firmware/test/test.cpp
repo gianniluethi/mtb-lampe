@@ -71,10 +71,34 @@ int main() {
     PRUEF(fabsf(vor-halt) < .5f && fabsf(q.ist.schwenk) < 1 && fabsf(q.ist.neig+8) < 1, "Funkausfall: kurz halten, nach 2 s geradeaus (%.1f / %.1f)", q.ist.schwenk, q.ist.neig); }
   { Akku k; bool ok = k.neu(7.4f) && k.neu(6.35f); bool leer = !k.neu(6.25f) && !k.neu(6.5f); bool wieder = k.neu(6.8f);
     PRUEF(ok && leer && wieder, "2S-Akku: unter 6.3 V geradeaus, erst ab 6.7 V folgt die Lampe wieder"); }
-  { Akku ak; PRUEF(ak.neu(0.0f) && ak.neu(2.0f), "Messleitung ab: Lampe folgt weiter statt faelschlich 'leer' zu melden"); }
+  { Akku ak; PRUEF(ak.neu(7.4f) && !ak.neu(0.0f), "Messleitung ab (0 V): geradeaus"); }
+  { Akku ak; PRUEF(!ak.neu(14.f) && !ak.neu(9.1f) && ak.neu(8.4f) && !ak.neu(NAN), "Masse des Teilers ab (14 V) oder keine Zahl: geradeaus"); }
   { bool g = true; for (int ms = 0; ms < 2000; ms++) for (float n : {-25.f, -8.f, 5.f}) { float w = 0; for (Geste q : {NICKEN, DREIMAL, SCHUETTELN}) for (float s : {-60.f, 0.f, 60.f}) { Winkel k = zeigen({s, n}, q, ms); w = k.neig; g &= w >= NEIG_RUNTER && w <= NEIG_HOCH && fabsf(k.schwenk) <= SCHWENK_MAX; } }
     PRUEF(g && zeigen({0,-8}, NICKEN, 100).neig == -14 && zeigen({0,-8}, NICKEN, 600).neig == -8, "Quittung: Lampe nickt kurz 6 Grad und bleibt in den Grenzen"); }
   PRUEF(quittung(true, 90) == NICKEN && quittung(true, 10) == DREIMAL && quittung(false, 90) == SCHUETTELN, "Quittung unterscheidet gut, Helm-Akku tief und Nullpunkt fehlt");
+
+
+  puts("-- Schutzpruefungen");
+  { auto s = [](int n, std::function<void(int, int16_t*)> f) { Sensorwache w; bool ok = true; for (int i = 0; i < n; i++) { int16_t v[6] = { (int16_t)(i % 3), 0, 1, 5, (int16_t)(i % 2), 4096 }; f(i, v); ok = w.neu(v); } return ok; };
+    PRUEF(s(500, [](int, int16_t*) {}), "Sensorwache: rauschende Werte sind glaubwuerdig");
+    PRUEF(!s(30, [](int, int16_t* v) { v[0] = v[4] = 0; }), "Sensorwache: 0.1 s genau gleiche Werte sind es nicht");
+    PRUEF(!s(10, [](int, int16_t* v) { v[2] = 32767; }) && !s(10, [](int, int16_t* v) { v[0] = -32768; }), "Sensorwache: Drehrate am Anschlag ist es nicht");
+    PRUEF(s(200, [](int, int16_t* v) { v[5] = 100; }) && !s(400, [](int, int16_t* v) { v[5] = 100; }), "Sensorwache: 1 s Sprung ist erlaubt, 2 s Schwerelosigkeit nicht"); }
+  { Paket p = packen({1,0,0,0}, 0, 50, 1, true), n = p, a = p, f = p; for (auto& q : n.q) q = 0; a.akku = 200; f.gelernt = 7; PRUEF(gueltig(p) && !gueltig(n) && !gueltig(a) && !gueltig(f), "Pakete: Nullen, Akku 200 %% und fremdes Format werden verworfen"); }
+  { auto tasten = [](std::function<bool(int)> unten, int ms) { Taster t; int k = 0, l = 0; for (int i = 0; i < ms; i++) { auto d = t.neu(unten(i), i); k += d == Taster::KURZ; l += d == Taster::LANG; } return k*10 + l; };
+    PRUEF(tasten([](int i) { return i > 100 && i < 300; }, 600) == 10 && tasten([](int i) { return i > 100 && i < 1900; }, 2500) == 1, "Taster: kurz zaehlt einmal kurz, lang einmal lang");
+    PRUEF(tasten([](int i) { return i > 100 && i < 120; }, 600) == 0, "Taster: 20 ms Stoerung zaehlt nicht");
+    PRUEF(tasten([](int i) { return i < 3000; }, 4000) == 0 && tasten([](int i) { return i < 3000 || (i > 3500 && i < 3700); }, 4000) == 10, "Taster: beim Einschalten gedrueckt zaehlt nicht, danach schon"); }
+  { Regler q; for (int i = 0; i < 500; i++) q.neu({40,0}, 0, true, .0048f); q.neu({40,0}, 0, true, 0); q.neu({40,0}, 0, true, NAN); bool heil = isfinite(q.ist.schwenk); for (int i = 0; i < 400; i++) q.neu({NAN, 0}, 0, true, .0048f);
+    PRUEF(heil && fabsf(q.ist.schwenk) < 1 && servoUs(NAN, 1, 0) == 1500, "Zeitschritt 0 und Rechenfehler (NaN): Lampe geht geradeaus"); }
+  { Regler q; for (int i = 0; i < 300; i++) q.neu({0,0}, 9999, false, .0048f); float a = q.ist.schwenk; for (int i = 0; i < 20; i++) q.neu({60,0}, 0, true, .0048f); float v = (q.ist.schwenk - a)/(20*.0048f); PRUEF(v > 40 && v < 130, "Signal wieder da: sanfter Beginn mit %.0f Grad/s", v); }
+  { Richtung R; Q o = euler(0,0,0); R.kalibrieren(o, o, 1); R.rechnen(euler(10,-20,0), o, .005f); float mx = 0; for (int i = 0; i < 400; i++) { Winkel w = R.rechnen(euler(10 + 40*sinf(i*.1f), -84, 0), o, .005f); mx = fmaxf(mx, fabsf(w.schwenk - 10)); }
+    PRUEF(mx < 3 && R.kalibriert, "Blick fast senkrecht nach unten: Lampe wedelt nicht (%.1f Grad)", mx); }
+  { Richtung R; Q o = euler(0,0,0); R.kalibrieren(o, o, 1); for (int i = 0; i < 300; i++) R.rechnen(euler(120,0,0), o, .005f); bool kurz = R.kalibriert; for (int i = 0; i < 200; i++) R.rechnen(euler(120,0,0), o, .005f);
+    PRUEF(kurz && !R.kalibriert, "Schulterblick 1.5 s ist erlaubt, laenger als 2 s ueber 100 Grad heisst Bezug verloren"); }
+  { Lage l; auto lauf = [&](float s, float rate, float ruettel) { for (int i = 0; i < 208*s; i++) l.neu({ rate*RAD*sinf(i*.1f), 0, 0 }, { 0, 0, 1 + ruettel*r() }, 1/208.f); };
+    lauf(3, 0, .01f); bool still = l.steht(); lauf(2, 40, .01f); bool lenkt = l.steht(); lauf(2, 0, .01f); bool wieder = l.steht(); lauf(2, 0, .5f); bool holpert = l.steht(); l.neustart();
+    PRUEF(still && !lenkt && wieder && !holpert && !l.steht(), "Bike steht: erkannt, beim Lenken, Holpern und nach Sensorausfall nicht"); }
 
   puts("-- Fahrsituationen, die frueher Fehler ausloesten");
   { const float dt = 1/208.f; auto n = [] { return r()*.1f*RAD; };

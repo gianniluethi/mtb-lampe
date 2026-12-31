@@ -2,4 +2,6 @@
 *.zip
 build/
 firmware/test/test
+firmware/test/ausfall_lampe
+firmware/test/ausfall_helm
 __pycache__/

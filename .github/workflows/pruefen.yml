@@ -1,4 +1,4 @@
-# Prueft jede hochgeladene Aenderung: Tests, Nachrechnung und Kompilieren fuer den echten XIAO nRF52840 Sense.
+# Prueft jede hochgeladene Aenderung: Tests, Ausfaelle, Nachrechnung und Kompilieren fuer den echten XIAO nRF52840 Sense.
 name: Prüfen
 on: [push, pull_request, workflow_dispatch]
 permissions:
@@ -13,6 +13,11 @@ jobs:
         run: for f in blick.h imu.h funk.h; do cmp firmware/helm/$f firmware/lampe/$f; done
       - name: Tests des Rechenkerns
         run: g++ -std=c++17 -O2 -Wall firmware/test/test.cpp -o /tmp/test && /tmp/test
+      - name: Ausfalltest der echten Programme
+        run: |
+          cd firmware/test
+          for p in lampe helm; do g++ -std=c++17 -O2 -Wall -I sim ausfall_$p.cpp -o /tmp/ausfall_$p; done
+          /tmp/ausfall_lampe && /tmp/ausfall_helm
       - name: Auslegung nachrechnen
         run: python3 berechnung/rechnen.py
   kompilieren:

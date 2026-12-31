@@ -14,7 +14,9 @@ inline bool lies(uint8_t r, uint8_t* b, uint8_t n) {
   for (uint8_t i = 0; i < n; i++) b[i] = Wire1.read();
   return true;
 }
+static bool eingerichtet = false;
 inline bool start() {
+  eingerichtet = false;
   pinMode(PIN_LSM6DS3TR_C_POWER, OUTPUT);
   digitalWrite(PIN_LSM6DS3TR_C_POWER, LOW);        // Sensor kurz stromlos: loest auch einen haengenden Sensor
   delay(20);
@@ -27,7 +29,8 @@ inline bool start() {
   schreib(0x12, 0x44);                             // BDU, Adresse automatisch hochzaehlen
   schreib(0x10, 0x5C);                             // Beschleunigung 208 Hz, +-8 g
   schreib(0x11, 0x58);                             // Drehrate 208 Hz, +-1000 Grad/s
-  return true;
+  uint8_t k[3];                                    // zuruecklesen: mit falschem Messbereich waeren alle Winkel falsch
+  return eingerichtet = lies(0x10, k, 3) && k[0] == 0x5C && k[1] == 0x58 && (k[2] & 0x44) == 0x44;
 }
 // Einbau: Bestueckung nach oben. vorne = +1: USB-Buchse zeigt nach vorne (Helm), -1: nach hinten (Lampe).
 // SENSOR_VIERTEL: Viertelumdrehungen, falls der Chip anders auf der Platine sitzt als angenommen (0..3).
@@ -40,22 +43,40 @@ inline blick::V3 achsen(float x, float y, float z, int vorne) {
   if (n == 3) return {  y, -x, z };
   return { x, y, z };
 }
-inline bool neu(blick::V3& g, blick::V3& a, int vorne) {
+static blick::Sensorwache wache;
+enum Stand : uint8_t { WARTEN, NEU, AUSFALL };
+inline Stand neu(blick::V3& g, blick::V3& a, int vorne) {
   uint8_t s, b[12];
-  if (!lies(0x1E, &s, 1) || (s & 3) != 3 || !lies(0x22, b, 12)) return false;
+  if (!eingerichtet || !lies(0x1E, &s, 1) || (s & 3) != 3 || !lies(0x22, b, 12)) return WARTEN;
   int16_t v[6]; for (int i = 0; i < 6; i++) v[i] = (int16_t)(b[2*i] | b[2*i+1] << 8);
+  if (!wache.neu(v)) return AUSFALL;
   const float kg = 0.035f*blick::RAD, ka = 0.000244f;
   g = achsen(v[0]*kg, v[1]*kg, v[2]*kg, vorne);
   a = achsen(v[3]*ka, v[4]*ka, v[5]*ka, vorne);
-  return true;
+  return NEU;
 }
-// Watchdog: Haengt das Programm 2 s (die Sensorabfrage wartet im Boardpaket ohne Zeitlimit), startet der Rechner neu.
+// Wie neu(), dazu die Zeit seit der letzten Messung. AUSFALL heisst: Die Drehung seit der letzten Messung ist nicht
+// mehr bekannt, wer danach weitermacht, muss neu kalibrieren. Waehrenddessen wird der Sensor jede Sekunde neu gestartet.
+inline Stand lesen(blick::V3& g, blick::V3& a, float& dt, int vorne) {
+  static bool erst = true, aus = false; static uint32_t tGut = 0, tMess = 0, tStart = 0;
+  if (erst) { erst = false; tGut = tStart = millis(); tMess = micros(); }
+  Stand s = neu(g, a, vorne);
+  if (aus && s == NEU) { aus = false; tGut = millis(); tMess = micros(); return WARTEN; }   // wieder da: ab hier neu messen
+  if (s == AUSFALL || millis() - tGut > blick::SENSOR_LUECKE_MS) aus = true;
+  if (aus) { if (millis() - tStart > 1000) { start(); tStart = millis(); } return AUSFALL; }
+  if (s != NEU) return WARTEN;
+  uint32_t t = micros(); dt = (t - tMess)*1e-6f; tMess = t; tGut = millis();
+  if (!(dt > 0.0005f && dt < 0.2f)) dt = 0.0048f;
+  return NEU;
+}
+// Watchdog: Haengt eine Aufgabe 2 s (die Sensorabfrage wartet im Boardpaket ohne Zeitlimit), startet der Rechner neu.
 // Der Bootloader fuettert ihn selbst, Hochladen ueber USB geht darum weiterhin.
-inline void wachhund() {
+// aufgaben: 1 = nur loop(), 2 = zusaetzlich eine zweite Aufgabe. Jede muss sich selbst melden.
+inline void wachhund(uint8_t aufgaben) {
   NRF_WDT->CONFIG = WDT_CONFIG_SLEEP_Run << WDT_CONFIG_SLEEP_Pos;
   NRF_WDT->CRV = 2*32768;
-  NRF_WDT->RREN = 1;
+  NRF_WDT->RREN = aufgaben == 2 ? 3 : 1;
   NRF_WDT->TASKS_START = 1;
 }
-inline void fuettern() { NRF_WDT->RR[0] = WDT_RR_RR_Reload; }
+inline void fuettern(uint8_t aufgabe = 0) { NRF_WDT->RR[aufgabe] = WDT_RR_RR_Reload; }
 }  // namespace imu

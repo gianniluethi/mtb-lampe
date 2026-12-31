@@ -16,6 +16,22 @@ Eine Lupine Piko auf einem kleinen Zwei-Achsen-Gimbal am Lenker. Ein Sensor am H
 - **Form:** rundum abgerundet, auch der Helmsensor
 - **Korrektur:** Die Laschen am Garmin-Fuss der Version 1 lagen um 90° falsch. Bitte nicht mehr drucken.
 
+## Wenn etwas ausfällt
+
+Grundregel: Ist etwas unklar, zeigt die Lampe geradeaus und leicht nach unten. Das Licht hängt nicht von der Steuerung ab und bleibt an, solange der Akku Strom liefert.
+
+| Störung | Reaktion |
+|---|---|
+| Helmsignal weg oder unsinnig | nach 0,3 s geradeaus, folgt danach sanft wieder |
+| Verbindung hängt | wird alle 5 s neu aufgebaut |
+| Lagesensor fällt aus oder misst Unsinn | geradeaus, Sensor startet neu, danach neu kalibrieren |
+| Programm hängt | Neustart nach rund 2 s, dann geradeaus |
+| Kopfrichtung unmöglich weit hinten | nach 2 s geradeaus, bis neu kalibriert |
+| Akku leer oder Messleitung unterbrochen | geradeaus |
+| Taster klemmt oder ist nass | keine Kalibrierung während der Fahrt |
+
+Der Ausfalltest lässt die echten Programme am PC gegen einen nachgebildeten XIAO laufen und spielt diese Störungen ein. Auf echter Hardware ist das noch nicht geprüft.
+
 ## Zuletzt verbessert
 
 - **Dichtungen:** schmale Raupe und fester Anschlag. Die flachen Dichtungen hätten rund 5000 N gebraucht, die Schrauben geben etwa 1200 N. Neues Material: TPU 85A.
@@ -23,7 +39,7 @@ Eine Lupine Piko auf einem kleinen Zwei-Achsen-Gimbal am Lenker. Ein Sensor am H
 - **Lange Kurven:** Die Lampe lernt eine ruhige Kurve nicht mehr als Stillstand.
 - **Bremsen:** Der Strahl weicht bei 0,5 g noch 2,6° ab statt 6,3° (simuliert).
 - **Störungen:** Hängt der Sensor oder das Programm, startet es selbst neu.
-- **Rückmeldung:** Nicken oder Kopfschütteln zeigt, ob die Kalibrierung gut ist.
+- **Rückmeldung:** Nicken oder Kopfschütteln zeigt, ob die Kalibrierung gut ist. Fehlt etwas, kalibriert die Lampe nicht mehr.
 
 ## Eckdaten
 
@@ -65,7 +81,7 @@ Die Nummern gehören zur Lötliste in der Bauanleitung. Der [Schaltplan des Helm
 | [`berechnung`](berechnung) | Nachrechnung von Kräften, Strom, Dichtungen, Schrauben und Verzögerung |
 | [`firmware/helm`](firmware/helm) | Programm für den Sensor am Helm |
 | [`firmware/lampe`](firmware/lampe) | Programm für die Lampe |
-| [`firmware/test`](firmware/test) | Tests des Rechenkerns auf dem PC |
+| [`firmware/test`](firmware/test) | Tests des Rechenkerns und Ausfalltest mit nachgebildetem XIAO |
 
 ## Loslegen
 
@@ -81,10 +97,14 @@ clang++ -std=c++17 -O2 firmware/test/test.cpp -o firmware/test/test && ./firmwar
 ```
 
 ```bash
+cd firmware/test && for p in lampe helm; do clang++ -std=c++17 -O2 -I sim ausfall_$p.cpp -o ausfall_$p && ./ausfall_$p; done
+```
+
+```bash
 python3 berechnung/rechnen.py
 ```
 
-Beides läuft bei jedem Hochladen automatisch auf GitHub. Dort werden auch beide Programme für den XIAO nRF52840 Sense kompiliert.
+Alles läuft bei jedem Hochladen automatisch auf GitHub. Dort werden auch beide Programme für den XIAO nRF52840 Sense kompiliert.
 
 `cad/pruefen.py` prüft in Fusion Kollisionen, Drehbereiche, Dichtflächen und den Montageweg.
 
