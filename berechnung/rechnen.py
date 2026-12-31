@@ -21,7 +21,8 @@ J_NEIG, M_NEIG, R_NEIG = 1.00e-5, .068, .0023                    # [C]
 STOSS = 15.0                   # [A] kurze Stossspitze am Lenker in g, keine Messung gefunden
 AKKU_AH, AKKU_V = 3.5, 7.2     # [D] Lupine
 TPU = {'85A': 12.0, '95A': 50.0}                                 # [D] Zugmodul MPa, 95A je nach Hersteller 9 bis 67
-E_PETG, S_PETG, S_PETG_Z = 1900., 38., 19.                       # [D] MPa, laengs und quer zu den Schichten (Ultimaker)
+S_PETG, S_PETG_Z = 38., 19.    # [D] MPa, laengs und quer zu den Schichten (UltiMaker)
+E_PETG = 1900.                 # [A] MPa, Steifigkeit von gedrucktem PETG
 F_M25, F_M2 = 200., 100.       # [A] N je Schraube, von Hand angezogen in Kunststoff
 
 def servo(u):
