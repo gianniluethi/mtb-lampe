@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MTB-Lampe mit Blicksteuerung – Konzeptskizze</title>
+<style>
+  body{margin:0;background:#f4f5f3;color:#20262a;font:16px/1.5 system-ui,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:28px 20px 48px}
+  h1{font-size:26px;line-height:1.2;margin:0 0 4px}
+  h2{font-size:18px;margin:36px 0 8px}
+  p{margin:0 0 12px;color:#4d575d}
+  svg{display:block;width:100%;background:#fff;border:1px solid #d9dedb;border-radius:8px}
+  svg text{font:13px system-ui,sans-serif;fill:#20262a}
+  svg .b{font-weight:600}
+  svg .s{fill:#5b666c;font-size:12px}
+  .g{fill:#dde2e0;stroke:#4d575d;stroke-width:1.3}
+  .d{fill:#aab3b1;stroke:#4d575d;stroke-width:1.3}
+  .m{fill:#8fd0c0;stroke:#0f6e56;stroke-width:1.5}
+  .l{fill:#fbd277;stroke:#9a6410;stroke-width:1.3}
+  .beam{fill:#fbd277;opacity:.5}
+  .ld{stroke:#7b868b;stroke-width:.8;fill:none}
+  .cable{stroke:#20262a;stroke-width:4;fill:none;stroke-linecap:round}
+  .arc{stroke:#0f6e56;stroke-width:2;fill:none}
+  .body{stroke:#b9c2c4;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  .frame{stroke:#4d575d;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+  .ctl{display:grid;grid-template-columns:auto 1fr 52px;gap:8px 14px;align-items:center;margin:14px 0}
+  input{width:100%;accent-color:#0f6e56}
+  output{text-align:right;font-variant-numeric:tabular-nums}
+  #status{font-variant-numeric:tabular-nums;color:#20262a;min-height:3em}
+</style>
+</head>
+<body><main>
+<h1>MTB-Lampe mit Blicksteuerung</h1>
+<p>Konzeptskizze, Seitenansicht. Fahrtrichtung ist links. Alle Masse sind erste Schätzwerte.</p>
+
+<h2>Lampe, Akku und Helmsensor</h2>
+<svg viewBox="0 0 760 690" role="img" aria-label="Seitenansicht der Lampe auf der Garmin-Halterung, darunter der Akku am Rahmen und der Helmsensor im Schnitt">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#0f6e56" stroke-width="2"/></marker></defs>
+  <path class="cable" d="M288 282C345 282 352 350 338 385C326 414 318 420 318 442"/>
+  <circle class="d" cx="420" cy="330" r="26"/><circle cx="420" cy="330" r="19" fill="#fff" stroke="#4d575d"/>
+  <path class="g" d="M190 320H396V340H190Z"/>
+  <rect class="d" x="186" y="316" width="88" height="24" rx="5"/>
+  <rect class="d" x="214" y="302" width="32" height="14"/><rect class="d" x="204" y="306" width="52" height="6" rx="2"/>
+  <rect class="g" x="170" y="238" width="120" height="64" rx="9"/>
+  <rect class="m" x="205" y="249" width="50" height="46" rx="4"/>
+  <rect class="d" x="264" y="256" width="6" height="32"/>
+  <rect class="d" x="182" y="226" width="96" height="10" rx="3"/>
+  <g transform="rotate(-8 230 150)">
+    <path class="beam" d="M156 124L20 92V208L156 176Z"/>
+    <path class="d" d="M284 122h20v5h-20zM284 134h20v5h-20zM284 146h20v5h-20zM284 158h20v5h-20zM284 170h20v5h-20z"/>
+    <rect class="g" x="166" y="118" width="120" height="64" rx="8"/>
+    <rect class="l" x="156" y="122" width="11" height="56" rx="3"/>
+    <path d="M180 116H130V121H180Z" fill="#4d575d"/>
+  </g>
+  <path class="g" d="M206 226L214 150A16 16 0 0 1 246 150L254 226Z" fill-opacity=".93"/>
+  <circle class="m" cx="230" cy="150" r="15"/><circle cx="230" cy="150" r="3" fill="#0f6e56"/>
+  <path class="arc" d="M188 84A78 78 0 0 1 272 84" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="arc" d="M156 256C128 268 128 284 156 292" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="230" y="60" text-anchor="middle" class="b">Neigen +5° bis −25°</text>
+  <text x="24" y="270" class="b">Schwenken</text><text x="24" y="288" class="b">±60°</text>
+  <path class="ld" d="M322 116V318M316 116H328M316 318H328"/><text x="334" y="222" class="s">ca. 70 mm</text>
+
+  <rect class="d" x="50" y="492" width="390" height="24" rx="12"/>
+  <rect class="g" x="120" y="440" width="216" height="52" rx="8"/>
+  <rect class="m" x="134" y="449" width="88" height="34" rx="6"/><rect class="m" x="230" y="449" width="88" height="34" rx="6"/>
+  <path d="M150 436h12v84h-12zM292 436h12v84h-12z" fill="#4d575d"/>
+  <text x="50" y="545" class="s">Oberrohr oder Unterrohr</text>
+
+  <path d="M70 672Q230 632 390 672" fill="none" stroke="#aab3b1" stroke-width="13"/>
+  <path d="M145 641Q230 624 315 641" fill="none" stroke="#20262a" stroke-width="5"/>
+  <path class="g" d="M145 636V588Q145 578 155 578H305Q315 578 315 588V636Q230 618 145 636Z"/>
+  <rect class="m" x="160" y="604" width="140" height="13" rx="3"/>
+  <rect x="160" y="594" width="140" height="4" fill="#0f6e56"/><rect x="180" y="586" width="26" height="8" fill="#20262a"/><rect x="240" y="588" width="18" height="6" fill="#20262a"/>
+
+  <g class="ld">
+    <path d="M136 125L150 100M286 128L490 62M245 150L490 108M254 200L490 154M255 262L490 234M270 280L490 280M252 309L490 326M446 334L490 372M334 395L490 418M336 466L490 464M206 588L490 574M300 611L490 620M312 640L490 664"/>
+  </g>
+  <text x="96" y="94" class="b">Blendschirm</text>
+  <text x="496" y="60" class="b">Lampenkopf mit Kühlrippen</text><text x="496" y="76" class="s">LED ca. 10 W, Linse Ø 20 mm</text>
+  <text x="496" y="106" class="b">Neigemotor</text><text x="496" y="122" class="s">seitlich in der Gabel</text>
+  <text x="496" y="152" class="b">Gabel auf Drehteller</text><text x="496" y="168" class="s">kugelgelagert</text>
+  <text x="496" y="232" class="b">Schwenkmotor in der Basis</text>
+  <text x="496" y="278" class="b">Steuerplatine</text><text x="496" y="294" class="s">Funk, LED-Treiber, 2. Lagesensor</text>
+  <text x="496" y="324" class="b">Garmin-Vierteldrehfuss</text><text x="496" y="340" class="s">plus Sicherungsschnur</text>
+  <text x="496" y="370" class="b">Lenker mit Out-Front-Halter</text>
+  <text x="496" y="416" class="b">Kabel mit Steckkupplung</text><text x="496" y="432" class="s">trennt sich bei einem Sturz</text>
+  <text x="496" y="462" class="b">Akku 2 × 18650, ca. 25 Wh</text><text x="496" y="478" class="s">mit Klettgurten am Rahmen</text>
+  <text x="496" y="572" class="b">Helmsensor</text><text x="496" y="588" class="s">Funkchip und Lagesensor</text>
+  <text x="496" y="618" class="b">Kleiner LiPo-Akku</text>
+  <text x="496" y="662" class="b">Klettpad auf dem Helm</text><text x="496" y="678" class="s">flach, ohne Bohren</text>
+</svg>
+
+<h2>So folgt das Licht dem Blick</h2>
+<p>Bewege den Kopf mit den Reglern. Die gestrichelte Linie ist der Blick, die gelbe Fläche das Licht.</p>
+<svg viewBox="0 0 760 570" role="img" aria-label="Fahrer von der Seite und von oben mit Blicklinie und Lichtkegel">
+  <defs><clipPath id="c"><rect x="0" y="0" width="760" height="330"/></clipPath></defs>
+  <text x="24" y="32" class="b">Von der Seite</text>
+  <g clip-path="url(#c)"><path id="sb" class="beam"/><path id="sg" stroke="#20262a" stroke-width="1.3" stroke-dasharray="5 5" fill="none"/></g>
+  <path d="M0 331H760" stroke="#4d575d" stroke-width="2"/>
+  <g transform="translate(60 0)">
+    <circle cx="390" cy="275" r="52" fill="none" stroke="#4d575d" stroke-width="6"/><circle cx="570" cy="275" r="52" fill="none" stroke="#4d575d" stroke-width="6"/>
+    <path class="frame" d="M390 275L420 196L514 208L497 282L570 275L514 208M497 282L418 210M420 196L425 178L442 174M514 208L518 192"/>
+    <path class="body" d="M497 284L470 236L540 186L490 118L482 152L444 172"/>
+    <rect class="m" x="436" y="203" width="40" height="13" rx="3" transform="rotate(7 456 209)"/>
+    <path d="M432 176C428 192 432 200 438 206" fill="none" stroke="#20262a" stroke-width="2"/>
+    <g id="head"><circle cx="502" cy="84" r="17" fill="#b9c2c4"/><path d="M481 78A21 21 0 0 1 524 82Z" fill="#4d575d"/><rect class="m" x="504" y="57" width="15" height="6" rx="2" transform="rotate(24 511 60)"/><circle cx="488" cy="85" r="2.2" fill="#20262a"/></g>
+    <g id="lamp"><rect class="l" x="420" y="166" width="17" height="11" rx="2"/></g>
+  </g>
+  <text x="600" y="50" class="s">Helmsensor</text>
+  <text x="24" y="368" class="b">Von oben</text>
+  <path id="sec" fill="#e4f3ee" stroke="#0f6e56" stroke-dasharray="3 4"/>
+  <path id="tb" class="beam" style="opacity:.8"/>
+  <path id="tg" stroke="#20262a" stroke-width="1.3" stroke-dasharray="5 5" fill="none"/>
+  <path d="M506 405V535" class="frame"/><path d="M506 470H620" class="frame"/><rect x="398" y="465" width="86" height="10" rx="5" fill="#4d575d"/>
+  <rect id="tl" class="l" x="481" y="464" width="18" height="12" rx="2"/>
+  <g id="th"><ellipse cx="562" cy="470" rx="24" ry="18" fill="#4d575d"/><path d="M538 463L528 470L538 477Z" fill="#4d575d"/><rect class="m" x="558" y="465" width="16" height="10" rx="2"/></g>
+  <text x="24" y="470" class="s">Grün umrandet: Bereich,</text><text x="24" y="487" class="s">den der Strahl erreichen darf</text>
+</svg>
+<div class="ctl">
+  <label for="y">Kopf links / rechts</label><input id="y" type="range" min="-90" max="90" value="25"><output id="yo"></output>
+  <label for="p">Kopf runter / hoch</label><input id="p" type="range" min="-45" max="20" value="-14"><output id="po"></output>
+</div>
+<p id="status" aria-live="polite"></p>
+</main>
+<script>
+const $=i=>document.getElementById(i),R=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),f=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v))+'°';
+const LX=480,LY=171,EX=548,EY=85,G=331,HALF=10;
+const T={x:497,y:470};
+const ray=(x,y,deg,len)=>[x-len*Math.cos(deg*R),y-len*Math.sin(deg*R)];
+function sector(x,y,a,b,r){const p=ray(x,y,a,r),q=ray(x,y,b,r);return `M${x} ${y}L${p}A${r} ${r} 0 0 1 ${q}Z`;}
+$('sec').setAttribute('d',sector(T.x,T.y,-70,70,108));
+function draw(){
+  const hy=+$('y').value,hp=+$('p').value;
+  let want=hp;
+  if(hp<0){const d=(G-EY)/Math.tan(-hp*R),l=d-(EX-LX);want=l>0?-Math.atan((G-LY)/l)/R:-90;}
+  const lp=clamp(want,-25,5),ly=clamp(hy,-60,60);
+  const a=ray(LX,LY,lp+HALF,900),b=ray(LX,LY,lp-HALF,900);
+  $('sb').setAttribute('d',`M${LX} ${LY}L${a}L${b}Z`);
+  $('sg').setAttribute('d',`M${EX} ${EY}L${ray(EX,EY,hp,900)}`);
+  $('head').setAttribute('transform',`rotate(${hp} 502 84)`);
+  $('lamp').setAttribute('transform',`rotate(${lp} 430 171)`);
+  $('tb').setAttribute('d',sector(T.x,T.y,ly-HALF,ly+HALF,108));
+  $('tg').setAttribute('d',`M562 470L${ray(562,470,hy,190)}`);
+  $('tl').setAttribute('transform',`rotate(${ly} 490 470)`);
+  $('th').setAttribute('transform',`rotate(${hy} 562 470)`);
+  $('yo').textContent=f(hy);$('po').textContent=f(hp);
+  const e=[-(EX-LX),LY-EY],n=Math.hypot(...e),dot=(Math.cos(lp*R)*Math.cos(ly*R)*e[0]+Math.sin(lp*R)*e[1])/n;
+  const off=Math.acos(dot)/R;
+  const lim=[];if(ly!==hy)lim.push('Schwenken');if(Math.abs(lp-want)>.5)lim.push('Neigen');
+  $('status').textContent=`Lampe: Schwenken ${f(ly)}, Neigen ${f(lp)}. Winkel zwischen Strahlmitte und deinen Augen: ${Math.round(off)}°. `+(lim.length?`Begrenzung aktiv: ${lim.join(' und ')}.`:'Das Licht folgt dem Blick.');
+}
+$('y').oninput=$('p').oninput=draw;draw();
+</script>
+</body></html>
