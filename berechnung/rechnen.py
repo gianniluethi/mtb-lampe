@@ -30,6 +30,8 @@ STOSS = 40.0                   # [A] seltener harter Schlag in g, 2.7-mal die ge
 RUETTELN = 8.0                 # [A] Effektivwert in g, 2.4-mal der gemessene
 LENKSCHLAG = 500.0             # [A] Drehbeschleunigung des Lenkers in rad/s2, entspricht 19 g am Lenkerende
 AKKU_AH, AKKU_V = 3.5, 7.2     # [D] Lupine
+# Den Abschaltstrom veroeffentlicht Lupine nicht. Belegt ist: Lampen, die Lupine selbst mit dem Akku verkauft, und "3C" bei Haendlern
+LUPINE = (('Lupine 3.5 Ah', 25.2, 'Blika', 26., 10.5), ('Lupine 6.9 Ah', 50., 'Betty R, mit Vorgaenger 6.6 Ah', 45., None))  # [D] Wh, Lampe, W, A
 ZELLE_A, ZELLEN_OHM = 10., .12 # [D] LG MJ1 hoechstens 10 A; [A] zwei Zellen, Stecker und Kabel zusammen
 I_LEER = .03                   # [D] KST X08 Plus, Stromkurve bei 7.4 V: Strom ohne Last, steigt gerade bis I_BLOCK
 BLICK_ALLE, BLICK_DAUER = 2.0, .080                              # [A] alle 2 s ein schneller Blickwechsel: 80 ms voller Strom, beide Servos
@@ -73,7 +75,11 @@ titel('Strom und Sicherung')
 i84 = I_BLOCK*8.4/U_BLOCK
 zeile('ein Servo blockiert bei 8.4 V', f2(i84), 'A')
 zeile('Abgang im schlimmsten Fall (beide blockiert + Rechner)', f2(2*i84+.05), 'A', 2*i84+.05 < 3*.75, 'Sicherung 3 A, hoechstens 75 % davon')
-ia = 20/7.2+2*i84+.05; zeile('Akku im schlimmsten Fall bei 7.2 V und 20 W Licht', f2(ia), 'A', ia < ZELLE_A*.6, 'Zellen LG MJ1: 10 A [D]. Grenze der Lupine-Elektronik nicht veroeffentlicht')
+ia = 20/7.2+2*i84+.05; zeile('Akku im schlimmsten Fall bei 7.2 V und 20 W Licht', f2(ia), 'A', ia < ZELLE_A*.6, 'Zellen LG MJ1: 10 A [D]')
+il = 20/6.3+2*I_BLOCK*6.3/U_BLOCK+.05; zeile('dasselbe bei fast leerem Akku, 6.3 V', f2(il), 'A')
+for n, e, lampe, watt, dreic in LUPINE:                              # beide Seiten bei 6.3 V verglichen
+    bel = watt/6.3; zeile('  %s liefert belegt (%s, %.0f W)' % (n, lampe, watt), f2(bel), 'A', max(bel, dreic or 0) > max(il, ia), 'genug' if bel > max(il, ia) else 'erst mit der Haendlerangabe 3C = %.1f A genug, darum testen' % dreic)
+zeile('Einbruch am Akku durch blockierte Servos', f2((2*i84+.05)*ZELLEN_OHM), 'V', None, 'die Piko misst unter Last: Akkuwarnung kann zu frueh kommen')
 zeile('Spannung am fast leeren Akku dabei', f2(6.7-ia*ZELLEN_OHM), 'V', 6.7-ia*ZELLEN_OHM > 5.7, 'der 5-V-Regler braucht rund 5.7 V [A]')
 r = .0175*2*1.0/.5; zeile('Spannungsverlust, 1 m Kabel 2 x 0.5 mm2', f2(r*(2*i84+.05)), 'V', r*(2*i84+.05) < .2)
 c = 470e-6; zeile('Elko 470 uF: Einbruch nach 1 ms bei 1.2 A ohne Akku', f1(1.2*1e-3/c), 'V', None, 'puffert nur kurze Spitzen')
@@ -87,6 +93,7 @@ wh = AKKU_AH*AKKU_V
 for p in (20, 10, 6):
     a, b = wh/p, wh/(p+P_GIMBAL)
     zeile('Leuchtdauer bei %d W, ohne / mit Servos' % p, '%d:%02d / %d:%02d' % (a, a % 1*60, b, b % 1*60), 'h')
+    a, b = 50/p, 50/(p+P_GIMBAL); zeile('  mit dem 6.9-Ah-Akku', '%d:%02d / %d:%02d' % (a, a % 1*60, b, b % 1*60), 'h')
 zeile('Stehen gelassen, Akku leer nach rund', '%.0f' % (AKKU_AH/.05), 'h', None, '[A] 50 mA Ruhestrom')
 
 titel('Eigener Akku nur fuer den Gimbal: mindestens %.0f h Trail' % FAHRT_H)
@@ -99,7 +106,7 @@ for n, ah, v, imax in EIGENE:
     if imax: zeile('  Strom im schlimmsten Fall', f2(2*i84+.05), 'A', 2*i84+.05 < imax*.75, 'erlaubt %.0f A dauernd' % imax)
 
 titel('Licht: mindestens %.0f h, Akku kalt, aber neu' % FAHRT_H)
-for n, e in (('Lupine 3.5 Ah', 25.2), ('Lupine 6.9 Ah', 50.)):       # [D] Wh
+for n, e, *_ in LUPINE:
     zeile(n+': Licht im Mittel hoechstens, Gimbal eigener Akku', f1(e*KALT/FAHRT_H), 'W'); zeile(n+': Licht im Mittel hoechstens, Gimbal am selben Akku', f1(e*KALT/FAHRT_H-P_GIMBAL), 'W')
 
 titel('Helmsensor: Akku und Laden')
