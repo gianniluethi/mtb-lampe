@@ -10,7 +10,7 @@ namespace blick {
 // ---------- Einstellungen ----------
 const float SCHWENK_MAX = 60, NEIG_HOCH = 5, NEIG_RUNTER = -25;  // Blendschutz-Grenzen
 const float AUGE_H = 1.65f, LAMPE_H = 1.05f, AUGE_DX = 0.38f;    // m: an deinem Bike nachmessen
-const float TEMPO_MAX = 500;            // Grad/s, knapp unter Servo-Leerlauf (533 bei 7.5 V)
+const float TEMPO_MAX = 420;            // Grad/s, knapp unter Servo-Leerlauf bei fast leerem 2S-Akku (430 bei 6.4 V)
 const float NOTFALL_NEIG = -8;          // Lampenstellung ohne Helmsignal
 const uint32_t FUNK_HALTEN_MS = 300;    // so lange letzte Richtung halten
 const float VORHALT_S = 0.020f;         // Helm rechnet die Funkverzoegerung voraus
@@ -141,20 +141,21 @@ class Regler {
   }
 };
 
-// ---------- Licht: Stufen, Waerme, Akku ----------
-struct Licht { float fern, breit; };
-const Licht STUFEN[3] = { { .40f, .25f }, { .70f, .60f }, { 1, 1 } };   // Eco, Normal, Boost
-inline float ntcGrad(float volt, float vcc) {      // 10k NTC (B3950) nach GND, 10k nach 3V3
-  if (volt < 0.05f || volt > 2.95f) return NAN;
-  float r = 10000*volt/(vcc - volt);
-  return 1/(1/298.15f + logf(r/10000)/3950) - 273.15f;
-}
-inline Licht licht(int stufe, float grad, float akkuV) {
-  Licht l = STUFEN[stufe < 0 ? 0 : stufe > 2 ? 2 : stufe];
-  float g = isnan(grad) ? 0.40f : klemm((75 - grad)/15, 0.15f, 1);    // ab 60 Grad dimmen, 75 = Minimum
-  if (akkuV < 9.6f) g = fminf(g, 0.12f); else if (akkuV < 10.2f) g = fminf(g, 0.40f);
-  return { fminf(l.fern, g), fminf(l.breit, g) };
-}
+// ---------- Akku (2S, 7.2 V): das Licht regelt die Lupine selbst, hier geht es nur um die Servos ----------
+const float AKKU_LEER = 6.3f, AKKU_WIEDER = 6.7f, AKKU_MESSFEHLER = 4.5f;   // Volt
+class Akku {
+ public:
+  bool neu(float volt) {                           // true = Lampe darf dem Blick folgen
+    if (volt < AKKU_MESSFEHLER) return folgen;     // so tief liefe der Rechner nicht: Messleitung defekt
+    if (volt < AKKU_LEER) folgen = false; else if (volt > AKKU_WIEDER) folgen = true;
+    return folgen;
+  }
+ private:
+  bool folgen = true;
+};
+
+// Quittung: die Lampe nickt nach dem Kalibrieren kurz nach unten
+inline float nicken(float neig, uint32_t ms) { return ms < 250 ? klemm(neig - 6, NEIG_RUNTER, NEIG_HOCH) : neig; }
 inline uint16_t servoUs(float grad, float vorz, float trimUs) {       // KST X08: 1000/1500/2000 us = -60/0/+60
   return (uint16_t)klemm(1500 + trimUs + vorz*grad*500/60, 950, 2050);
 }

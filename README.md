@@ -1,27 +1,49 @@
 # MTB-Lampe mit Blicksteuerung
 
-Eine Lampe für die Garmin-Halterung am Lenker. Ein Sensor am Helm misst die Kopfrichtung, zwei Servos drehen die Lampe dorthin. Der Akku sitzt separat am Rahmen.
+Eine Lupine Piko auf einem kleinen Zwei-Achsen-Gimbal am Lenker. Ein Sensor am Helm misst die Kopfrichtung, zwei Servos drehen die Lampe dorthin. Der Akku sitzt separat am Rahmen.
 
-![Lampe auf einer Garmin-Halterung](docs/bilder/01_lampe_vorne.png)
+![Version 2 auf einer Garmin-Halterung](docs/bilder/01_lampe_vorne.png)
 
-> **Stand: erster Entwurf.** Noch nicht gedruckt, nicht für den XIAO kompiliert und nicht an echter Hardware getestet.
+> **Stand: Version 2, Entwurf.** Noch nicht gedruckt, nicht auf Wasserdichtheit getestet und nicht für den XIAO kompiliert.
+
+## Neu in Version 2
+
+- **Licht:** Lupine Piko BT mit 2100 Lumen statt selbst gebautem LED-Kopf
+- **Wasserschutz:** Gehäuse ohne Naht nach oben, TPU-Dichtungen, Tropfkante, gedichtete Lager, vergossene Kabel
+- **Halterungen:** fünf wechselbare Füsse für Garmin, Wahoo, Hammerhead, Lenker und Vorbau
+- **Form:** rundum abgerundet, auch der Helmsensor
+- **Korrektur:** Die Laschen am Garmin-Fuss der Version 1 lagen um 90° falsch. Bitte nicht mehr drucken.
 
 ## Eckdaten
 
 | | Wert | Herkunft |
 |---|---|---|
-| Helligkeit | rund 1700 Lumen, etwa 80 Lux auf 10 m | gerechnet |
-| Reaktion | 20° in rund 70 ms, 60° in rund 135 ms | simuliert |
+| Helligkeit | 2100 Lumen, 115 Lux | Angabe von Lupine |
+| Reaktion | 20° in rund 70 ms, 60° in rund 155 ms | simuliert |
 | Bereich | 60° links und rechts, 5° hoch, 25° runter | im Programm begrenzt |
-| Laufzeit | 2 h bei vollem Licht, 4,7 h sparsam | gerechnet |
-| Gewicht | Lampe 182 g, Akku separat | aus dem CAD |
+| Leuchtdauer | 1:15 h bei 20 W, 2:30 h bei 10 W, etwas weniger mit Servos | Angabe von Lupine |
+| Gewicht | 201 g mit Piko und Garmin-Fuss, ohne Akku | aus dem CAD |
+
+## Halterungen
+
+![Wechselfüsse von unten](docs/bilder/05_halterungen.png)
+
+| Fuss | Datei | Passung |
+|---|---|---|
+| Garmin | `P12` | Masse aus der Bastlerszene |
+| Wahoo | `P13` | Annahme, zuerst die Passproben `T01` drucken |
+| Hammerhead | `P14` | Annahme, ersetzt den HMS-Einsatz der Halterung |
+| Lenker 31,8 und 35 mm | `P15`, `P16`, `P17` | eigene Konstruktion |
+| Vorbau, auf dem Steuersatzdeckel | `P18` | eigene Konstruktion |
+
+Alle Füsse werden mit vier Schrauben von unten befestigt. Das Gehäuse bleibt dabei zu.
 
 ## Ordner
 
 | Ordner | Inhalt |
 |---|---|
-| [`docs`](docs) | Bauanleitung mit Einkaufsliste und Verdrahtung, erste Skizze, Bilder |
-| [`stl`](stl) | 13 Druckteile, schon in Drucklage |
+| [`docs`](docs) | Bauanleitung mit Einkaufsliste und Verdrahtung, Bilder, erste Skizze (veraltet) |
+| [`stl`](stl) | 22 Druckteile und eine Passprobe, schon in Drucklage |
 | [`cad`](cad) | STEP-Modell und die Python-Skripte, die es in Fusion bauen und prüfen |
 | [`firmware/helm`](firmware/helm) | Programm für den Sensor am Helm |
 | [`firmware/lampe`](firmware/lampe) | Programm für die Lampe |
@@ -30,10 +52,9 @@ Eine Lampe für die Garmin-Halterung am Lenker. Ein Sensor am Helm misst die Kop
 ## Loslegen
 
 1. Lade das Projekt herunter und öffne `docs/anleitung.html` im Browser. GitHub zeigt bei dieser Datei nur den Quelltext.
-2. Drucke zuerst nur `P01_Garmin_Fuss` und `P05_Klemmscheibe` und prüfe, ob sie passen.
-3. Bestelle erst danach die restlichen Teile.
-
-Die Skizze zeigt noch das erste Konzept mit zwei Akkuzellen. Gültig ist die Bauanleitung mit drei Zellen.
+2. Miss deine Piko nach und trage die Masse oben in `cad/mtb_lampe_fusion.py` ein.
+3. Drucke zuerst `P05`, `P09` und deinen Fuss und prüfe, ob sie passen.
+4. Teste das leere Gehäuse unter der Dusche, bevor die Elektronik hineinkommt.
 
 ## Tests
 
@@ -41,8 +62,12 @@ Die Skizze zeigt noch das erste Konzept mit zwei Akkuzellen. Gültig ist die Bau
 clang++ -std=c++17 -O2 firmware/test/test.cpp -o firmware/test/test && ./firmware/test/test
 ```
 
+`cad/pruefen.py` prüft in Fusion Kollisionen, Drehbereiche, Dichtflächen und den Montageweg.
+
 `blick.h`, `imu.h` und `funk.h` liegen in `helm` und `lampe` doppelt, weil die Arduino IDE nur Dateien im Ordner des Sketches findet. Ändere sie immer an beiden Orten gleich.
 
 ## Sicherheit
 
-Akku nur mit Schutzschaltung und 5-A-Sicherung betreiben. Nie direkt in die LEDs schauen. Auf den ersten Fahrten eine zweite Lampe mitnehmen. Für die Strasse braucht es ein normales Velolicht. Mehr dazu steht in der Bauanleitung.
+Nie in die Lampe schauen. Den Abgang zur Elektronik mit 3 A absichern. Eine Ersatzlampe mitnehmen. Für die Strasse braucht es ein normales Velolicht. Mehr dazu steht in der Bauanleitung.
+
+Privates Projekt ohne Verbindung zu Lupine, Garmin, Wahoo oder Hammerhead. Version 1 mit eigenem LED-Kopf steckt im Commit `deef16e`.

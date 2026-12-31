@@ -57,20 +57,22 @@ int main() {
   PRUEF(servoUs(60,1,0) == 2000 && servoUs(-60,1,0) == 1000 && servoUs(60,1,900) == 2050, "Servopulse 1000..2000 us, hart begrenzt");
   PRUEF(fabsf(augeZuLampe(-9.4f) + 6.2f) < .4f, "Parallaxe: Auge -9.4 -> Lampe %.1f Grad", augeZuLampe(-9.4f));
 
-  puts("-- Tempo (Funk+Rechnen 20 ms Totzeit abzueglich 20 ms Vorhalt gerechnet als Totzeit, Servo 533 Grad/s)");
-  for (float z : {10.f, 20.f, 40.f, 60.f}) { Regler q; for (int i = 0; i < 2000; i++) q.neu({0,0}, 0, true, .0048f);
+  puts("-- Tempo (20 ms Totzeit; Servo ohne Regler direkt am 2S-Akku: 500 Grad/s bei 7.2 V, 430 bei 6.4 V)");
+  for (float grenz : {500.f, 430.f}) for (float z : {10.f, 20.f, 40.f, 60.f}) { Regler q; for (int i = 0; i < 2000; i++) q.neu({0,0}, 0, true, .0048f);
     float servo = 0, t = 0; while (servo < .9f*z && t < 2) { Winkel w = t < .020f ? q.ist : q.neu({z,0}, 0, true, .0048f);
-      servo += klemm(w.schwenk - servo, -533*.0048f, 533*.0048f); t += .0048f; }
-    PRUEF(t < .16f, "Kopfsprung %2.0f Grad: 90 %% erreicht nach %.0f ms", z, t*1000); }
+      servo += klemm(w.schwenk - servo, -grenz*.0048f, grenz*.0048f); t += .0048f; }
+    PRUEF(t < .18f, "Servo %.0f Grad/s, Kopfsprung %2.0f Grad: 90 %% erreicht nach %.0f ms", grenz, z, t*1000); }
   { Regler q; float mn = 99, mx = -99; for (int i = 0; i < 4000; i++) { Winkel w = q.neu({r()*.3f, 0}, 0, true, .0048f); if (i > 500) { mn = std::min(mn, w.schwenk); mx = std::max(mx, w.schwenk); } }
     PRUEF(mx - mn < .8f, "Zittern bei 0.3 Grad Kopfrauschen: %.2f Grad Spitze-Spitze", mx - mn); }
 
-  puts("-- Notfall, Waerme, Akku");
+  puts("-- Notfall, Akku, Quittung");
   { Regler q; for (int i = 0; i < 500; i++) q.neu({50,-20}, 0, true, .0048f); float vor = q.ist.schwenk; q.neu({50,-20}, 250, true, .0048f); float halt = q.ist.schwenk;
     for (int i = 0; i < 416; i++) q.neu({50,-20}, 1000, true, .0048f);
     PRUEF(fabsf(vor-halt) < .5f && fabsf(q.ist.schwenk) < 1 && fabsf(q.ist.neig+8) < 1, "Funkausfall: kurz halten, nach 2 s geradeaus (%.1f / %.1f)", q.ist.schwenk, q.ist.neig); }
-  PRUEF(licht(2,40,11).fern == 1 && licht(2,67.5f,11).fern < .55f && licht(2,90,11).fern <= .151f, "dimmt ab 60 Grad, 15 %% ab 75 Grad");
-  PRUEF(licht(2,NAN,11).fern == .4f && licht(2,30,9).fern <= .121f && licht(0,30,9).fern > 0, "Fuehler kaputt: 40 %%. Akku leer: Notlicht, nie aus");
-  PRUEF(fabsf(ntcGrad(1.65f,3.3f)-25) < .2f && isnan(ntcGrad(3.0f,3.3f)) && isnan(ntcGrad(0,3.3f)), "Temperaturfuehler: 25 Grad bei 1.65 V, Bruch und Kurzschluss erkannt");
+  { Akku k; bool ok = k.neu(7.4f) && k.neu(6.35f); bool leer = !k.neu(6.25f) && !k.neu(6.5f); bool wieder = k.neu(6.8f);
+    PRUEF(ok && leer && wieder, "2S-Akku: unter 6.3 V geradeaus, erst ab 6.7 V folgt die Lampe wieder"); }
+  { Akku ak; PRUEF(ak.neu(0.0f) && ak.neu(2.0f), "Messleitung ab: Lampe folgt weiter statt faelschlich 'leer' zu melden"); }
+  { bool g = true; for (int ms = 0; ms < 2000; ms++) for (float n : {-25.f, -8.f, 5.f}) { float w = nicken(n, ms); g &= w >= NEIG_RUNTER && w <= NEIG_HOCH; }
+    PRUEF(g && nicken(-8,100) == -14 && nicken(-8,400) == -8, "Quittung: Lampe nickt kurz 6 Grad und bleibt in den Grenzen"); }
   printf("\n%s (%d Fehler)\n", fehler ? "NICHT BESTANDEN" : "ALLE TESTS BESTANDEN", fehler); return fehler != 0;
 }
