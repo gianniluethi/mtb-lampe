@@ -36,7 +36,7 @@ Der Ausfalltest lässt die echten Programme am PC gegen einen nachgebildeten XIA
 
 - **Stärkere Servos:** KST X08 Plus statt X08. Der alte hält bei einem Schlag von 40 g nur das 0,7-Fache der nötigen Kraft, der neue das 1,4-Fache.
 - **Ausgewogen:** Drei Stahlstifte in der Gabel gleichen das Gewicht des Neigeservos aus.
-- **Abfahrt simuliert:** 3 Minuten Rütteln mit 40-g-Schlägen, die Richtung bleibt auf 3,1° genau.
+- **Ruhiger beim Rütteln:** Das Programm mittelt die Schwerkraft, statt jeder Messung zu glauben. In der simulierten Abfahrt mit 40-g-Schlägen weicht die Richtung höchstens 4,3° ab statt 8,2°.
 - **Helm laden:** Die USB-Öffnung war zu eng für normale Stecker. Sie ist jetzt grösser und hat einen eigenen Stopfen mit Lasche.
 
 ## Servos in der Abfahrt

@@ -83,16 +83,24 @@ class Lage {
     if (!bereit && an > 0.8f && an < 1.2f) {       // Start: Schwerkraft uebernehmen
       float roll = atan2f(a.y, a.z), nick = atan2f(-a.x, sqrtf(a.y*a.y + a.z*a.z));
       q = norm(mal({ cosf(nick/2), 0, sinf(nick/2), 0 }, { cosf(roll/2), sinf(roll/2), 0, 0 }));
-      bereit = true;
-    } else if (an > 0.7f && an < 1.3f) {           // Stoesse ignorieren, sonst sanft nachfuehren
-      V3 o = dreh(konj(q), { 0, 0, 1 });
-      V3 e { (a.y*o.z - a.z*o.y)/an, (a.z*o.x - a.x*o.z)/an, (a.x*o.y - a.y*o.x)/an };
-      const float kp = seit < 3 ? 2.0f : gelernt ? 0.10f : 0.35f;   // nach dem Start schnell, dann schwach, damit Bremsen und Kurven die Lage kaum verziehen
-      g = { g.x + kp*e.x, g.y + kp*e.y, g.z + kp*e.z };
+      bereit = true; lot = { 0, 0, 1 };
+    } else {
+      // Ruetteln: Eine einzelne Messung zeigt irgendwohin. Darum die Schwerkraft im festen Raum ueber 0.5 s mitteln,
+      // harte Schlaege weglassen, und erst mit dem Mittelwert sanft nachfuehren.
+      if (an < 3) { V3 w = dreh(q, a); float k = dt/(seit < 3 ? 0.1f : 0.5f); if (k > 1) k = 1;
+        lot = { lot.x + k*(w.x-lot.x), lot.y + k*(w.y-lot.y), lot.z + k*(w.z-lot.z) }; }
+      a = dreh(konj(q), lot); an = sqrtf(a.x*a.x + a.y*a.y + a.z*a.z);
+      if (an > 0.7f && an < 1.3f) {
+        V3 o = dreh(konj(q), { 0, 0, 1 });
+        V3 e { (a.y*o.z - a.z*o.y)/an, (a.z*o.x - a.x*o.z)/an, (a.x*o.y - a.y*o.x)/an };
+        const float kp = seit < 3 ? 2.0f : gelernt ? 0.10f : 0.35f;   // nach dem Start schnell, dann schwach, damit Bremsen und Kurven die Lage kaum verziehen
+        g = { g.x + kp*e.x, g.y + kp*e.y, g.z + kp*e.z };
+      }
     }
     q = schritt(q, g, dt);
   }
  private:
+  V3 lot { 0, 0, 1 };                              // gemittelte Schwerkraft im festen Raum
   V3 mitte { 0, 0, 0 }, start { 0, 0, 0 }; float t = 0, seit = 0, unruhe = 1;
   void ruhe(V3 g, float an, float dt) {            // Nullpunkt lernen, wenn 1 s alles still ist
     V3 d { g.x - mitte.x, g.y - mitte.y, g.z - mitte.z };
