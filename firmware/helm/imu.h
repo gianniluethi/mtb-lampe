@@ -16,6 +16,8 @@ inline bool lies(uint8_t r, uint8_t* b, uint8_t n) {
 }
 inline bool start() {
   pinMode(PIN_LSM6DS3TR_C_POWER, OUTPUT);
+  digitalWrite(PIN_LSM6DS3TR_C_POWER, LOW);        // Sensor kurz stromlos: loest auch einen haengenden Sensor
+  delay(20);
   digitalWrite(PIN_LSM6DS3TR_C_POWER, HIGH);
   NRF_P1->PIN_CNF[8] = 1UL | (3UL << 8);           // P1.08 als Ausgang mit hohem Strom: versorgt den Sensor
   delay(30);
@@ -47,4 +49,13 @@ inline bool neu(blick::V3& g, blick::V3& a, int vorne) {
   a = achsen(v[3]*ka, v[4]*ka, v[5]*ka, vorne);
   return true;
 }
+// Watchdog: Haengt das Programm 2 s (die Sensorabfrage wartet im Boardpaket ohne Zeitlimit), startet der Rechner neu.
+// Der Bootloader fuettert ihn selbst, Hochladen ueber USB geht darum weiterhin.
+inline void wachhund() {
+  NRF_WDT->CONFIG = WDT_CONFIG_SLEEP_Run << WDT_CONFIG_SLEEP_Pos;
+  NRF_WDT->CRV = 2*32768;
+  NRF_WDT->RREN = 1;
+  NRF_WDT->TASKS_START = 1;
+}
+inline void fuettern() { NRF_WDT->RR[0] = WDT_RR_RR_Reload; }
 }  // namespace imu

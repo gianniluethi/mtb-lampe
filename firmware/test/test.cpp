@@ -24,10 +24,10 @@ static Erg fahrt(float sek, float restBias, std::function<void(float, Q&, Q&, fl
   const float dt = 1/208.f; Lage h, l; Richtung R; double s2 = 0, n2 = 0; int n = 0; float mx = 0, e = 0;
   Sim sh{euler(4, 12, -6), {1.2f,-.8f,.9f}, .01f}, sl{euler(-2, -5, 3), {-.7f,.5f,-1.1f}, .01f};
   V3 g, a; for (int i = 0; i < 208*6; i++) { sh.mess({1,0,0,0}, dt, g, a); h.neu(g, a, dt); sl.mess({1,0,0,0}, dt, g, a); l.neu(g, a, dt); }
-  R.kalibrieren(h.q, l.q); sh.stoss = .15f; sl.stoss = .4f; sh.bias.z += restBias;
+  R.kalibrieren(h.q, l.q, 7); sh.stoss = .15f; sl.stoss = .4f; sh.bias.z += restBias;
   for (int i = 0; i < (int)(sek*208); i++) { float t = i*dt, ws, wn; Q wh, wl; f(t, wh, wl, ws, wn);
     sh.mess(wh, dt, g, a); h.neu(g, a, dt); sl.mess(wl, dt, g, a); l.neu(g, a, dt);
-    Winkel w = R.rechnen(auspacken(packen(h.q, 0, 0)), l.q, dt); e = w.schwenk - ws;
+    Winkel w = R.rechnen(auspacken(packen(h.q, 0, 0, 7, true)), l.q, dt); e = w.schwenk - ws;
     s2 += e*e; n2 += (w.neig-wn)*(w.neig-wn); mx = std::max(mx, fabsf(e)); n++; }
   return { (float)sqrt(s2/n), (float)sqrt(n2/n), mx, e };
 }
@@ -72,7 +72,31 @@ int main() {
   { Akku k; bool ok = k.neu(7.4f) && k.neu(6.35f); bool leer = !k.neu(6.25f) && !k.neu(6.5f); bool wieder = k.neu(6.8f);
     PRUEF(ok && leer && wieder, "2S-Akku: unter 6.3 V geradeaus, erst ab 6.7 V folgt die Lampe wieder"); }
   { Akku ak; PRUEF(ak.neu(0.0f) && ak.neu(2.0f), "Messleitung ab: Lampe folgt weiter statt faelschlich 'leer' zu melden"); }
-  { bool g = true; for (int ms = 0; ms < 2000; ms++) for (float n : {-25.f, -8.f, 5.f}) { float w = nicken(n, ms); g &= w >= NEIG_RUNTER && w <= NEIG_HOCH; }
-    PRUEF(g && nicken(-8,100) == -14 && nicken(-8,400) == -8, "Quittung: Lampe nickt kurz 6 Grad und bleibt in den Grenzen"); }
+  { bool g = true; for (int ms = 0; ms < 2000; ms++) for (float n : {-25.f, -8.f, 5.f}) { float w = 0; for (Geste q : {NICKEN, DREIMAL, SCHUETTELN}) for (float s : {-60.f, 0.f, 60.f}) { Winkel k = zeigen({s, n}, q, ms); w = k.neig; g &= w >= NEIG_RUNTER && w <= NEIG_HOCH && fabsf(k.schwenk) <= SCHWENK_MAX; } }
+    PRUEF(g && zeigen({0,-8}, NICKEN, 100).neig == -14 && zeigen({0,-8}, NICKEN, 600).neig == -8, "Quittung: Lampe nickt kurz 6 Grad und bleibt in den Grenzen"); }
+  PRUEF(quittung(true, 90) == NICKEN && quittung(true, 10) == DREIMAL && quittung(false, 90) == SCHUETTELN, "Quittung unterscheidet gut, Helm-Akku tief und Nullpunkt fehlt");
+
+  puts("-- Fahrsituationen, die frueher Fehler ausloesten");
+  { const float dt = 1/208.f; auto n = [] { return r()*.1f*RAD; };
+    auto lauf = [&](Lage& l, float s, float gz) { for (int i = 0; i < 208*s; i++) l.neu({n(), n(), gz*RAD + n()}, {0,0,1}, dt); };
+    Lage l; PRUEF(!l.gelernt, "Nullpunkt gilt nach dem Einschalten als unbekannt");
+    lauf(l, 6, 1.5f); PRUEF(l.gelernt && fabsf(l.bias.z/RAD - 1.5f) < .1f, "nach 6 s Ruhe ist der Nullpunkt gelernt: %.2f statt 1.50 Grad/s", l.bias.z/RAD);
+    lauf(l, 12, 5); PRUEF(fabsf(l.bias.z/RAD - 1.5f) < .2f, "12 s ruhige Kurve wird nicht als Stillstand gelernt: %.2f", l.bias.z/RAD);
+    lauf(l, 30, 2.1f); PRUEF(fabsf(l.bias.z/RAD - 2.1f) < .1f, "langsames Wandern durch Temperatur wird nachgelernt: %.2f statt 2.10", l.bias.z/RAD); }
+  { Richtung R; Q o = euler(0,0,0), b = euler(120,0,0); R.kalibrieren(o, o, 1); R.pruefen(1); bool vor = R.kalibriert; R.pruefen(2); bool nach = R.kalibriert; R.kalibrieren(o, b, 2); R.pruefen(2);
+    PRUEF(vor && !nach && R.kalibriert, "Helm neu gestartet: Lampe geht geradeaus, bis neu kalibriert wird"); }
+  PRUEF(alterMs(1000, 1001) == 0 && alterMs(1000, 900) == 100 && alterMs(5, 0xFFFFFFFBu) == 10, "Signalalter stimmt auch, wenn das Paket genau dazwischen kommt oder die Uhr ueberlaeuft");
+  { auto rampe = [](float t, float a, float e) { return klemm(fminf((t-a)*2, (e-t)*2), 0, 1); };
+    struct M { float s, n; };
+    auto test = [&](float T, std::function<void(float, Q&, Q&, V3&)> f) { const float dt = 1/208.f; Lage h, l; Richtung R; M m{0,0};
+      for (int i = 0; i < 208*6; i++) { h.neu({0,0,0}, {0,0,1}, dt); l.neu({0,0,0}, {0,0,1}, dt); } R.kalibrieren(h.q, l.q, 1); Q ah = h.q, al = l.q;
+      auto dg = [&](Q& a, Q k) { Q d = mal(konj(a), k); if (d.w < 0) d = {-d.w,-d.x,-d.y,-d.z}; a = k; return V3{2*d.x/dt, 2*d.y/dt, 2*d.z/dt}; };
+      for (int i = 0; i < T*208; i++) { Q wh, wl; V3 b; f(i*dt, wh, wl, b); V3 s{b.x, b.y, 1}; V3 a = dreh(konj(wh), s), c = dreh(konj(wl), s);
+        a = {a.x + r()*.15f, a.y + r()*.15f, a.z + r()*.15f}; c = {c.x + r()*.4f, c.y + r()*.4f, c.z + r()*.4f};
+        h.neu(dg(ah, wh), a, dt); l.neu(dg(al, wl), c, dt); Winkel w = R.rechnen(h.q, l.q, dt); m.s = fmaxf(m.s, fabsf(w.schwenk)); m.n = fmaxf(m.n, fabsf(w.neig)); } return m; };
+    M m = test(6, [&](float t, Q& h, Q& l, V3& b) { h = l = euler(0,0,0); b = {-.5f*rampe(t,1,4), 0, 0}; });
+    PRUEF(m.n < 4, "3 s bremsen mit 0.5 g: Lampe weicht hoechstens %.1f Grad ab", m.n);
+    float G = 0; m = test(8, [&](float t, Q& h, Q& l, V3& b) { float k = rampe(t,1,5), c = .6f*k; G += 40*k/208; h = euler(G,0,0); l = euler(G,0,-31*k); b = {-c*sinf(G*RAD), c*cosf(G*RAD), 0}; });
+    PRUEF(m.n < 4 && m.s < 4, "Kurve mit 0.6 g, Bike 31 Grad geneigt, Kopf aufrecht: hoechstens %.1f / %.1f Grad", m.s, m.n); }
   printf("\n%s (%d Fehler)\n", fehler ? "NICHT BESTANDEN" : "ALLE TESTS BESTANDEN", fehler); return fehler != 0;
 }

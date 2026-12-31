@@ -10,6 +10,7 @@ def check(g):
         try: T.booleanOperation(c, b, g['INT'])
         except RuntimeError: return 0
         return c.volume*1000 if c.faces.count else 0
+    PRESS = {frozenset(x) for x in (('P03_Bodendichtung_TPU', 'P02_Gehaeuse'), ('P08_Servodichtung_TPU', 'P06_Gabel'), ('P20_Helm_Dichtung_TPU', 'P21_Helm_Gehaeuse'))}
     print('--- Ruhelage, Ueberschneidungen > 0.3 mm3')
     flat = [(n, gr, bn, b) for n, gr, _, bs in L for bn, b in bs]
     for i in range(len(flat)):
@@ -18,6 +19,7 @@ def check(g):
             gi, gj = flat[i][1], flat[j][1]
             if gi != gj and (gi in g['PLATZ'] and gj in g['PLATZ'] or 'D_' in flat[i][0]+flat[j][0] or 'P12_' in flat[i][0]+flat[j][0] and (gi+gj).count('F')): continue
             v = vol(flat[i][3], flat[j][3])
+            if frozenset((flat[i][0], flat[j][0])) in PRESS: continue            # gewollte Pressung, wird unten geprueft
             if v > .3: print('  %s/%s x %s/%s: %.1f mm3' % (flat[i][0], flat[i][2], flat[j][0], flat[j][2], v))
     def rot(b, ax, o, deg):
         m = ac.Matrix3D.create(); m.setToRotation(math.radians(deg), ax, o); c = T.copy(b); T.transform(c, m); return c
@@ -46,15 +48,13 @@ def check(g):
                     if g2 == 'B':
                         v = vol(r, b2)
                         if v > .3: print('  schwenken %+d neigen %+d: %s x %s %.1f mm3' % (y, -t, n, n2, v))
-    print('--- Dichtungen: Anteil der Dichtflaeche, der auf beiden Seiten aufliegt')
-    def flaeche(d, nb, v):
-        m = ac.Matrix3D.create(); m.translation = ac.Vector3D.create(*[k/10 for k in v]); q = T.copy(d); T.transform(q, m); return vol(q, nb)
     K = {f[0]: f[3] for f in flat if f[0][0] == 'P'}
-    for n, dicke, seiten in (('P03_Bodendichtung_TPU', 1.0, (('P01_Bodenplatte', (0, 0, -.2)), ('P02_Gehaeuse', (0, 0, .2)))),
-                             ('P08_Servodichtung_TPU', .8, (('P06_Gabel', (0, -.2, 0)), ('P07_Servokappe', (0, .2, 0)))),
-                             ('P20_Helm_Dichtung_TPU', .8, (('P19_Helm_Boden', (0, 0, -.2)), ('P21_Helm_Gehaeuse', (0, 0, .2))))):
-        soll = K[n].volume*1000/dicke*.2
-        print('  %s:' % n, ', '.join('%s %.0f %%' % (o, 100*flaeche(K[n], K[o], v)/soll) for o, v in seiten))
+    print('--- Dichtungen: Die Raupe muss auf ganzer Laenge ins Gegenstueck druecken')
+    rb = g['RAUPE_B']; pi = math.pi            # erwartet: Laenge x Breite x Pressung
+    for n, o, press, laenge in (('P03_Bodendichtung_TPU', 'P02_Gehaeuse', .2, 2*pi*21.4+48+6*2*pi*2.75),
+                                ('P08_Servodichtung_TPU', 'P06_Gabel', .2, 2*(12.4+32.6)-8*1.5+2*pi*1.5),
+                                ('P20_Helm_Dichtung_TPU', 'P21_Helm_Gehaeuse', .1, 2*(45+29)-8*4.5+2*pi*4.5)):
+        print('  %s: %.0f %% von %.0f mm Raupe' % (n, 100*vol(K[n], K[o])/(laenge*rb*press), laenge))
     print('--- Dichtheit: Innenraum muss ein eigenes, abgeschlossenes Volumen sein (Lager als Scheibe, Membran zu)')
     def innen(name, block, teile):
         for t in teile: T.booleanOperation(block, t, g['CUT'])
@@ -98,6 +98,7 @@ def check(g):
                 for b_ in N[t]:
                     q = T.copy(b_); T.transform(q, mm)
                     for f in fest:
+                        if s == 0 and frozenset((t, f)) in PRESS: continue     # Endlage: gewollte Pressung
                         for h in N[f]:
                             v = vol(q, h)
                             if v > mx: mx = v; wo = '%s x %s bei %g mm: %.0f mm3' % (t, f, s, v)

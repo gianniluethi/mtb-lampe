@@ -1,0 +1,39 @@
+# Prueft jede hochgeladene Aenderung: Tests, Nachrechnung und Kompilieren fuer den echten XIAO nRF52840 Sense.
+name: Prüfen
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  rechnen:
+    name: Tests und Nachrechnung
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gemeinsame Dateien sind in helm und lampe gleich
+        run: for f in blick.h imu.h funk.h; do cmp firmware/helm/$f firmware/lampe/$f; done
+      - name: Tests des Rechenkerns
+        run: g++ -std=c++17 -O2 -Wall firmware/test/test.cpp -o /tmp/test && /tmp/test
+      - name: Auslegung nachrechnen
+        run: python3 berechnung/rechnen.py
+  kompilieren:
+    name: Kompilieren (${{ matrix.sketch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sketch: [helm, lampe]
+    env:
+      ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Boardpaket holen
+        run: |
+          pip install adafruit-nrfutil
+          arduino-cli core update-index
+          arduino-cli core install Seeeduino:nrf52
+          arduino-cli core list
+      - name: Kompilieren
+        run: arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840Sense --warnings default firmware/${{ matrix.sketch }}

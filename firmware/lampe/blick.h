@@ -14,6 +14,8 @@ const float TEMPO_MAX = 420;            // Grad/s, knapp unter Servo-Leerlauf be
 const float NOTFALL_NEIG = -8;          // Lampenstellung ohne Helmsignal
 const uint32_t FUNK_HALTEN_MS = 300;    // so lange letzte Richtung halten
 const float VORHALT_S = 0.020f;         // Helm rechnet die Funkverzoegerung voraus
+const float NULL_WANDERN = 1.0f;        // Grad/s: so weit darf der gelernte Nullpunkt spaeter noch wandern (Temperatur)
+const uint8_t HELM_AKKU_TIEF = 20;      // Prozent
 
 const float RAD = 0.01745329252f;
 inline float klemm(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
@@ -36,6 +38,8 @@ inline Q schritt(Q q, V3 g, float dt) {            // g in rad/s, Koerperachsen
   float n = sqrtf(g.x*g.x + g.y*g.y + g.z*g.z), h = n*dt/2, s = n > 1e-6f ? sinf(h)/n : dt/2;
   return norm(mal(q, { cosf(h), g.x*s, g.y*s, g.z*s }));
 }
+// Alter des letzten Pakets. Kommt es genau waehrend der Abfrage an, waere die Differenz negativ: dann ist es frisch.
+inline uint32_t alterMs(uint32_t jetzt, uint32_t paket) { int32_t d = (int32_t)(jetzt - paket); return d < 0 ? 0 : (uint32_t)d; }
 inline float gier(Q q) { V3 v = dreh(q, { 1, 0, 0 }); return atan2f(v.y, v.x); }
 
 // ---------- Lage aus Drehraten- und Beschleunigungssensor ----------
@@ -44,6 +48,7 @@ class Lage {
   Q q { 1, 0, 0, 0 };
   V3 bias { 0, 0, 0 };
   bool bereit = false;
+  bool gelernt = false;                            // Nullpunkt der Drehrate ist bekannt
   void neu(V3 g, V3 a, float dt) {                 // g rad/s, a in g
     float an = sqrtf(a.x*a.x + a.y*a.y + a.z*a.z);
     ruhe(g, an, dt);
@@ -55,27 +60,34 @@ class Lage {
     } else if (an > 0.7f && an < 1.3f) {           // Stoesse ignorieren, sonst sanft nachfuehren
       V3 o = dreh(konj(q), { 0, 0, 1 });
       V3 e { (a.y*o.z - a.z*o.y)/an, (a.z*o.x - a.x*o.z)/an, (a.x*o.y - a.y*o.x)/an };
-      const float kp = 0.35f;
+      const float kp = gelernt ? 0.10f : 0.35f;    // schwach, damit Bremsen und Kurven die Lage kaum verziehen
       g = { g.x + kp*e.x, g.y + kp*e.y, g.z + kp*e.z };
     }
     q = schritt(q, g, dt);
   }
  private:
-  V3 mitte { 0, 0, 0 }; float t = 0;
+  V3 mitte { 0, 0, 0 }, start { 0, 0, 0 }; float t = 0;
   void ruhe(V3 g, float an, float dt) {            // Nullpunkt lernen, wenn 1 s alles still ist
     V3 d { g.x - mitte.x, g.y - mitte.y, g.z - mitte.z };
     float ab = sqrtf(d.x*d.x + d.y*d.y + d.z*d.z), gr = sqrtf(g.x*g.x + g.y*g.y + g.z*g.z);
     float k = dt/0.3f; if (k > 1) k = 1;
     mitte = { mitte.x + k*d.x, mitte.y + k*d.y, mitte.z + k*d.z };
     if (ab < 0.8f*RAD && gr < 6*RAD && fabsf(an - 1) < 0.05f) t += dt; else t = 0;
-    if (t > 1) { float b = dt; bias = { bias.x + b*(mitte.x-bias.x), bias.y + b*(mitte.y-bias.y), bias.z + b*(mitte.z-bias.z) }; }
+    if (t <= 1) return;
+    // Eine lange, ruhige Kurve sieht fast aus wie Stillstand. Darum nach dem ersten Lernen nur noch kleine
+    // Aenderungen zulassen, ausser alles bleibt 15 s lang voellig ruhig.
+    V3 w { mitte.x - start.x, mitte.y - start.y, mitte.z - start.z };
+    if (gelernt && t < 15 && sqrtf(w.x*w.x + w.y*w.y + w.z*w.z) > NULL_WANDERN*RAD) return;
+    bias = { bias.x + dt*(mitte.x-bias.x), bias.y + dt*(mitte.y-bias.y), bias.z + dt*(mitte.z-bias.z) };
+    if (t > 4 && (!gelernt || t > 19)) { start = bias; gelernt = true; }
   }
 };
 
 // ---------- Funkpaket Helm -> Lampe ----------
-struct __attribute__((packed)) Paket { uint8_t nr, akku; int16_t q[4]; };
-inline Paket packen(Q q, uint8_t nr, uint8_t akku) {
-  Paket p; p.nr = nr; p.akku = akku;
+// sitzung: Zufallszahl, die der Helm bei jedem Einschalten neu waehlt. So merkt die Lampe einen Neustart.
+struct __attribute__((packed)) Paket { uint8_t nr, akku, gelernt; uint16_t sitzung; int16_t q[4]; };
+inline Paket packen(Q q, uint8_t nr, uint8_t akku, uint16_t sitzung, bool gelernt) {
+  Paket p; p.nr = nr; p.akku = akku; p.sitzung = sitzung; p.gelernt = gelernt;
   float v[4] = { q.w, q.x, q.y, q.z };
   for (int i = 0; i < 4; i++) p.q[i] = (int16_t)lrintf(klemm(v[i], -1, 1)*32767);
   return p;
@@ -87,12 +99,15 @@ struct Winkel { float schwenk, neig; };
 class Richtung {
  public:
   bool kalibriert = false;
-  void kalibrieren(Q helm, Q lenker) {             // Bike gerade und eben, Blick geradeaus
+  void kalibrieren(Q helm, Q lenker, uint16_t helmSitzung) {   // Bike gerade und eben, Blick geradeaus
+    sitzung = helmSitzung;
     aH = norm(mal(konj(helm), umZ(gier(helm))));
     aL = norm(mal(konj(lenker), umZ(gier(lenker))));
     psi = gier(lenker) - gier(helm);
     kalibriert = true;
   }
+  // Nach einem Neustart des Helms gilt die alte Kalibrierung nicht mehr: lieber fest geradeaus als falsch
+  void pruefen(uint16_t helmSitzung) { if (helmSitzung != sitzung) kalibriert = false; }
   Winkel rechnen(Q helm, Q lenker, float dt) {
     V3 v = dreh(mal(helm, aH), { 1, 0, 0 });
     v = dreh(umZ(psi), v);
@@ -104,7 +119,7 @@ class Richtung {
     return w;
   }
  private:
-  Q aH { 1, 0, 0, 0 }, aL { 1, 0, 0, 0 }; float psi = 0;
+  Q aH { 1, 0, 0, 0 }, aL { 1, 0, 0, 0 }; float psi = 0; uint16_t sitzung = 0;
 };
 
 // Lampe sitzt tiefer und weiter vorne als das Auge: gleicher Bodenpunkt, anderer Winkel
@@ -154,8 +169,17 @@ class Akku {
   bool folgen = true;
 };
 
-// Quittung: die Lampe nickt nach dem Kalibrieren kurz nach unten
-inline float nicken(float neig, uint32_t ms) { return ms < 250 ? klemm(neig - 6, NEIG_RUNTER, NEIG_HOCH) : neig; }
+// Quittung nach dem Kalibrieren: 1x nicken = gut, 3x nicken = gut, aber Helm-Akku fast leer,
+// Kopfschuetteln = Nullpunkt noch nicht gelernt, "geradeaus" wird wandern (beide Sensoren 6 s ruhig hinlegen)
+enum Geste : uint8_t { KEINE, NICKEN, DREIMAL, SCHUETTELN };
+inline Geste quittung(bool gelernt, uint8_t helmAkku) { return !gelernt ? SCHUETTELN : helmAkku < HELM_AKKU_TIEF ? DREIMAL : NICKEN; }
+inline Winkel zeigen(Winkel w, Geste g, uint32_t ms) {
+  uint32_t teil = ms/250;                          // Viertelsekunden: Bewegung, Pause, Bewegung ...
+  if (g == NICKEN  && teil == 0) w.neig -= 6;
+  if (g == DREIMAL && teil < 6 && teil%2 == 0) w.neig -= 6;
+  if (g == SCHUETTELN && teil < 6) w.schwenk += teil%2 ? -10 : 10;
+  return { klemm(w.schwenk, -SCHWENK_MAX, SCHWENK_MAX), klemm(w.neig, NEIG_RUNTER, NEIG_HOCH) };
+}
 inline uint16_t servoUs(float grad, float vorz, float trimUs) {       // KST X08: 1000/1500/2000 us = -60/0/+60
   return (uint16_t)klemm(1500 + trimUs + vorz*grad*500/60, 950, 2050);
 }

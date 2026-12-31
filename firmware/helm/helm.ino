@@ -12,7 +12,8 @@ BLEService dienst(FUNK_DIENST);
 BLECharacteristic richtung(FUNK_RICHTUNG);
 blick::Lage lage;
 uint8_t nr = 0, akku = 100;
-uint32_t tMess = 0, tAkku = 0;
+uint16_t sitzung = 0;                             // bei jedem Einschalten neu, siehe blick.h
+uint32_t tMess = 0, tAkku = 0, tStart = 0;
 bool jedes2 = false;
 
 uint8_t akkuProzent() {
@@ -26,6 +27,9 @@ void setup() {
   analogReference(AR_INTERNAL_3_0); analogReadResolution(12);
   while (!imu::start()) { Serial.println("Lagesensor fehlt: ist es die Version 'Sense'?"); delay(1000); }
 
+  NRF_RNG->TASKS_START = 1;                                    // Zufall aus der Hardware, vor dem Start des Funks
+  for (int i = 0; i < 2; i++) { NRF_RNG->EVENTS_VALRDY = 0; while (!NRF_RNG->EVENTS_VALRDY) {} sitzung = sitzung << 8 | (NRF_RNG->VALUE & 0xFF); }
+  NRF_RNG->TASKS_STOP = 1;
   Bluefruit.begin(1, 0);
   Bluefruit.setTxPower(4);
   Bluefruit.setName("MTB-Helm");
@@ -42,11 +46,16 @@ void setup() {
   Bluefruit.Advertising.setInterval(32, 244);
   Bluefruit.Advertising.start(0);
   tMess = micros();
+  imu::wachhund();
 }
 
 void loop() {
+  imu::fuettern();
   blick::V3 g, a;
-  if (!imu::neu(g, a, +1)) { delay(1); return; }
+  if (!imu::neu(g, a, +1)) {
+    if (micros() - tMess > 500000 && millis() - tStart > 1000) { tStart = millis(); imu::start(); }   // Sensor ausgefallen: neu starten
+    delay(1); return;
+  }
   uint32_t t = micros(); float dt = (t - tMess)*1e-6f; tMess = t;
   if (dt <= 0 || dt > 0.05f) dt = 0.0048f;
   lage.neu(g, a, dt);
@@ -54,7 +63,7 @@ void loop() {
   jedes2 = !jedes2;
   if (!jedes2) return;
   blick::V3 gk { g.x - lage.bias.x, g.y - lage.bias.y, g.z - lage.bias.z };
-  blick::Paket p = blick::packen(blick::schritt(lage.q, gk, blick::VORHALT_S), nr++, akku);
+  blick::Paket p = blick::packen(blick::schritt(lage.q, gk, blick::VORHALT_S), nr++, akku, sitzung, lage.gelernt);
   if (Bluefruit.connected()) richtung.notify(&p, sizeof p);
 #if DIAGNOSE
   static uint8_t z = 0;
@@ -62,7 +71,7 @@ void loop() {
     blick::V3 v = blick::dreh(lage.q, { 1, 0, 0 });
     Serial.print("Gier "); Serial.print(blick::gier(lage.q)/blick::RAD, 1);
     Serial.print("  Nick (vorne hoch = +) "); Serial.print(asinf(v.z)/blick::RAD, 1);
-    Serial.print("  Akku % "); Serial.println(akku);
+    Serial.print(lage.gelernt ? "  Nullpunkt ok" : "  Nullpunkt fehlt"); Serial.print("  Akku % "); Serial.println(akku);
   }
 #endif
 }

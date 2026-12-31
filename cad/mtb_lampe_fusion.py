@@ -14,6 +14,9 @@ HELM_R = 110.0                               # Radius der Helmschale unter dem S
 YAW_LIM, TILT_UP, TILT_DN = 60.0, 5.0, 25.0  # Grad
 TILT_Z = 66.0                                # Hoehe der Neigeachse
 FX = -12.0                                   # Mitte der Wechselfuesse
+# Dichtungen (TPU 85A): duenne Lage mit umlaufender Raupe. Gezeichnet ist der entspannte Zustand,
+# die Raupe ueberschneidet das Gegenstueck darum um die Pressung. Kraefte: berechnung/rechnen.py
+RAUPE_B, RAUPE_H = 0.5, 0.6                  # Breite und Hoehe der Raupe
 # ----------------------------------------------------------------------------------
 
 P, V = ac.Point3D.create, ac.Vector3D.create
@@ -159,7 +162,8 @@ def build():
     for s in (1, -1): add(boden, box(-41, -22, min(s*4.5, s*6.5), max(s*4.5, s*6.5), 3, 11))
     add(boden, box(-41, -39, -5, 5, 3, 11))
     for x, y in FUSSLOCH: cut(boden, cz(FX+x, y, -.1, 7.7, 2.0))                       # Sackloch, M3-Einpressmutter
-    for x, y in ring6: cut(boden, cz(x, y, -.1, 3.3, 1.4), cz(x, y, -.05, 1.35, 2.7, 1.4))
+    for x, y in ring6: add(boden, cz(x, y, 3, 4.2, 2.2))                               # Anschlag: begrenzt die Pressung der Dichtung
+    for x, y in ring6: cut(boden, cz(x, y, -.1, 4.3, 1.4), cz(x, y, -.05, 1.35, 2.7, 1.4))
     cut(boden, cz(14, 0, -.1, 3.3, 1.25), cz(14, 0, 2.4, 3.3, 5.0))                    # Druckausgleich, Membran innen
     part('P01_Bodenplatte', 'B', True, ('Bodenplatte', boden, ORANGE))
 
@@ -184,9 +188,13 @@ def build():
         b = cut(slab(XB, 0, RP, z0, z1), slab(XB, 0, RI, z0-.1, z1+.1))
         for x, y in ring6:
             x2, y2 = nach_aussen(x, y, 18.6); add(b, cz(x, y, z0, z1, 3.6), cz(x2, y2, z0, z1, 3.4))
-        for x, y in ring6: cut(b, cz(x, y, z0-.1, z1+.1, 1.4))
+        for x, y in ring6: cut(b, cz(x, y, z0-.1, z1+.1, 2.35))
         return b
-    part('P03_Bodendichtung_TPU', 'B', True, ('Dichtung', lappen(3.2, 4.2), TPU))
+    hb2 = RAUPE_B/2
+    bd = lappen(3.2, 3.8)                     # Spalt 1.0, Lage 0.6 + Raupe 0.6: Pressung 0.2
+    add(bd, cut(slab(XB, 0, 21.4+hb2, 3.7, 3.8+RAUPE_H), slab(XB, 0, 21.4-hb2, 3.6, 4.5)),
+        *[cut(cz(x, y, 3.7, 3.8+RAUPE_H, 2.75+hb2), cz(x, y, 3.6, 4.5, 2.75-hb2)) for x, y in ring6])
+    part('P03_Bodendichtung_TPU', 'B', True, ('Dichtung', bd, TPU))
 
     ring = cut(cz(0, 0, 35, 36.5, 20.5), cz(0, 0, 34.9, 36.6, 15.0))
     for x, y in r4: cut(ring, cz(x, y, 34.9, 36.6, 1.1))
@@ -304,7 +312,10 @@ def build():
     cut(cap, box(-5.2, 5.2, y0-.1, 50.3, a-20.9, a+9.7), box(-4.2, 4.2, 44.0, 47.6, a-26, a-20.8))
     for x, z in kap: cut(cap, cy(x, y0-.1, y0+2.9, z, 1.1), cy(x, y0+2.0, 53, z, 2.1))
     part('P07_Servokappe', 'Y', True, ('Servokappe', cap, ORANGE))
-    sd = cut(ry(-11, 11, 33.75, y0, a-25, a+13.5, 8), box(-5.2, 5.2, 33.6, 34.7, a-20.9, a+9.7))
+    sd = ry(-11, 11, y0-.4, y0, a-25, a+13.5, 8)                            # Spalt 0.8, Lage 0.4 + Raupe 0.6 zur Gabel: Pressung 0.2
+    for x, z in kap: add(sd, cy(x, 33.75, y0, z, 1.9))                      # Augen in voller Dicke als Anschlag
+    add(sd, cut(ry(-6.2-hb2, 6.2+hb2, y0-.4-RAUPE_H, y0-.3, a-21.9-hb2, a+10.7+hb2, 1.5+hb2), ry(-6.2+hb2, 6.2-hb2, 33, 35, a-21.9+hb2, a+10.7-hb2, 1.5-hb2)))
+    cut(sd, box(-5.2, 5.2, 33.4, 34.7, a-20.9, a+9.7))
     for x, z in kap: cut(sd, cy(x, 33.6, 34.7, z, 1.1))
     part('P08_Servodichtung_TPU', 'Y', True, ('Dichtung', sd, TPU))
     part('E_Lager_623_2RS', 'Y', False, ('Lager', cut(cy(0, -33.1, -29.1, a, 5.0), cy(0, -34, -29, a, 1.5)), ALU))
@@ -340,12 +351,15 @@ def build():
     hb = cut(rz(hx-24, hx+24, -16, 16, hz_-4, hz_+2, 6), cyl((hx, -20, hz_-HELM_R), (hx, 20, hz_-HELM_R), HELM_R))
     for x, y in hp: cut(hb, cz(x, y, hz_-5, hz_+2.1, 1.1), cz(x, y, hz_-5, hz_+.4, 2.1))
     part('P19_Helm_Boden', 'H', True, ('Boden', hb, ORANGE))
-    hd = cut(rz(hx-24, hx+24, -16, 16, hz_+2, hz_+2.8, 6), rz(hx-21, hx+21, -13, 13, hz_+1.9, hz_+2.9, 3))
-    for x, y in hp: add(hd, cz(x, y, hz_+2, hz_+2.8, 2.4))
-    for x, y in hp: cut(hd, cz(x, y, hz_+1.9, hz_+2.9, 1.1))
+    hs = 2.9                                  # Spalt 0.9, Lage 0.4 + Raupe 0.6: Pressung 0.1 (nur vier M2-Schrauben)
+    hd = cut(rz(hx-24, hx+24, -16, 16, hz_+2, hz_+2.4, 6), rz(hx-21, hx+21, -13, 13, hz_+1.9, hz_+2.9, 3))
+    for x, y in hp: add(hd, cz(x, y, hz_+2, hz_+hs, 2.4))                   # Augen in voller Dicke: Anschlag und Abdichtung der Schrauben
+    add(hd, cut(rz(hx-22.5-hb2, hx+22.5+hb2, -14.5-hb2, 14.5+hb2, hz_+2.3, hz_+2.4+RAUPE_H, 4.5+hb2),
+                rz(hx-22.5+hb2, hx+22.5-hb2, -14.5+hb2, 14.5-hb2, hz_+2.2, hz_+3.1, 4.5-hb2)))
+    for x, y in hp: cut(hd, cz(x, y, hz_+1.9, hz_+3, 1.1))
     part('P20_Helm_Dichtung_TPU', 'H', True, ('Dichtung', hd, TPU))
-    hg = cut(rbox(hx-24, hx+24, -16, 16, hz_-12, hz_+17, 6), box(hx-30, hx+30, -20, 20, hz_-20, hz_+2.8), rz(hx-21, hx+21, -13, 13, hz_+2, hz_+14.5, 3))
-    for x, y in hp: add(hg, cz(x, y, hz_+2.8, hz_+14.6, 2.4))
+    hg = cut(rbox(hx-24, hx+24, -16, 16, hz_-12, hz_+17, 6), box(hx-30, hx+30, -20, 20, hz_-20, hz_+hs), rz(hx-21, hx+21, -13, 13, hz_+2, hz_+14.5, 3))
+    for x, y in hp: add(hg, cz(x, y, hz_+hs, hz_+14.6, 2.4))
     for x, y in hp: cut(hg, cz(x, y, hz_+2.7, hz_+10, 0.8))
     for s in (1, -1):
         cut(hg, rx(hx+min(s*20.9, s*24.1), hx+max(s*20.9, s*24.1), -5.2, 5.2, hz_+7.0, hz_+11.8, 1.5),

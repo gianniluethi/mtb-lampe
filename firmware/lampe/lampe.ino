@@ -26,11 +26,12 @@ blick::Akku akku;
 blick::Winkel kopf { 0, 0 };
 volatile bool neuesPaket = false, jeEmpfangen = false;
 volatile uint32_t tPaket = 0;
-blick::Paket paketFunk;
+blick::Paket paketFunk, paket;                    // paketFunk: vom Funk geschrieben, paket: Arbeitskopie
 blick::Q helm { 1, 0, 0, 0 };
 bool folgen = true, akkuOk = true;
 float akkuV = 7.4f;
 uint32_t tMess = 0, tAkku = 0, tDruck = 0, tQuitt = 0;
+blick::Geste geste = blick::KEINE;
 bool gedrueckt = false, langErledigt = false;
 
 void onPaket(BLEClientCharacteristic*, uint8_t* d, uint16_t n) {
@@ -44,7 +45,7 @@ void onVerbunden(uint16_t c) {
   if (!dienst.discover(c) || !richtung.discover() || !richtung.enableNotify()) Bluefruit.disconnect(c);
 }
 void servos(blick::Winkel w) {
-  if (tQuitt) w.neig = blick::nicken(w.neig, millis() - tQuitt);
+  if (geste != blick::KEINE) { uint32_t ms = millis() - tQuitt; if (ms > 2000) geste = blick::KEINE; w = blick::zeigen(w, geste, ms); }
   HwPWM0.writePin(P_SCHWENK, blick::servoUs(w.schwenk, SCHWENK_VORZ, SCHWENK_TRIM));
   HwPWM0.writePin(P_NEIG,    blick::servoUs(w.neig,    NEIG_VORZ,    NEIG_TRIM));
 }
@@ -75,35 +76,45 @@ void setup() {
   Bluefruit.Scanner.filterUuid(dienst.uuid);
   Bluefruit.Scanner.start(0);
   tMess = micros();
+  imu::wachhund();
 }
+uint32_t signalAlter() { return jeEmpfangen ? blick::alterMs(millis(), tPaket) : 99999; }
 
 void taster() {                                    // kurz = folgen / fest geradeaus, 1 s halten = geradeaus kalibrieren
   bool d = digitalRead(P_TASTER) == LOW; uint32_t t = millis();
   if (d && !gedrueckt) { gedrueckt = true; langErledigt = false; tDruck = t; }
   if (d && gedrueckt && !langErledigt && t - tDruck > 1000) {
     langErledigt = true;
-    if (jeEmpfangen && t - tPaket < 200) { blickR.kalibrieren(helm, lage.q); tQuitt = t | 1; }
+    if (signalAlter() < 200) {
+      blickR.kalibrieren(helm, lage.q, paket.sitzung);
+      geste = blick::quittung(lage.gelernt && paket.gelernt, paket.akku); tQuitt = t;
+    }
   }
   if (!d && gedrueckt) { gedrueckt = false; if (!langErledigt && t - tDruck > 30) folgen = !folgen; }
 }
 
 void loop() {
+  imu::fuettern();
   taster();
   blick::V3 g, a;
   if (!imu::neu(g, a, -1)) {
-    // Faellt der Sensor waehrend der Fahrt aus: nach 100 ms sanft geradeaus
-    if (micros() - tMess > 100000) { servos(regler.neu(kopf, 99999, false, 0.005f)); delay(5); }
+    // Faellt der Sensor waehrend der Fahrt aus: nach 100 ms sanft geradeaus, jede Sekunde neu starten
+    static uint32_t tStart = 0;
+    if (micros() - tMess > 100000) {
+      servos(regler.neu(kopf, 99999, false, 0.005f)); delay(5);
+      if (millis() - tStart > 1000) { tStart = millis(); imu::start(); }
+    }
     return;
   }
   uint32_t t = micros(); float dt = (t - tMess)*1e-6f; tMess = t;
   if (dt <= 0 || dt > 0.05f) dt = 0.0048f;
   lage.neu(g, a, dt);
   if (neuesPaket) {
-    blick::Paket p;
-    taskENTER_CRITICAL(); p = paketFunk; neuesPaket = false; taskEXIT_CRITICAL();
-    helm = blick::auspacken(p);
+    taskENTER_CRITICAL(); paket = paketFunk; neuesPaket = false; taskEXIT_CRITICAL();
+    helm = blick::auspacken(paket);
+    blickR.pruefen(paket.sitzung);
   }
-  uint32_t alter = jeEmpfangen ? millis() - tPaket : 99999;
+  uint32_t alter = signalAlter();
   if (blickR.kalibriert && alter < blick::FUNK_HALTEN_MS) kopf = blickR.rechnen(helm, lage.q, dt);
   servos(regler.neu(kopf, alter, blickR.kalibriert && folgen && akkuOk, dt));
 
@@ -118,7 +129,8 @@ void loop() {
       Serial.print(" | Kopf "); Serial.print(kopf.schwenk, 1); Serial.print(" / "); Serial.print(kopf.neig, 1);
       Serial.print(" | Servo "); Serial.print(regler.ist.schwenk, 1); Serial.print(" / "); Serial.print(regler.ist.neig, 1);
       Serial.print(" | Signal ms "); Serial.print(alter); Serial.print(folgen ? " | folgt" : " | fest");
-      Serial.print(" | Akku V "); Serial.println(akkuV, 2);
+      Serial.print(lage.gelernt && paket.gelernt ? " | Nullpunkt ok" : " | Nullpunkt fehlt"); Serial.print(blickR.kalibriert ? " | kalibriert" : " | nicht kalibriert");
+      Serial.print(" | Helm % "); Serial.print(paket.akku); Serial.print(" | Akku V "); Serial.println(akkuV, 2);
     }
 #endif
   }
