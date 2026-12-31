@@ -51,7 +51,11 @@ Im Enduro-Rennen wurden am Lenker bis 3,4 g Effektivwert und Spitzen um 15 g gem
 | Laden | Akku abziehen, nur mit dem Lupine-Ladegerät | USB-C am Sensor, **Schalter auf Ein**, rund 4 h |
 | Reicht für | rund 1:10 h bei 20 W | rund 13 h, geschätzt |
 
-Im schlimmsten Fall zieht alles zusammen rund 4,9 A. Die Zellen können das. Ab welchem Strom die Schutzschaltung von Lupine abschaltet, ist nicht veröffentlicht, darum zuerst auf der Werkbank testen. Reicht es nicht, versorgt ein eigener kleiner 2S-LiPo die Servos.
+Im schlimmsten Fall zieht alles zusammen rund 4,9 A. Die Zellen können das. Ab welchem Strom die Schutzschaltung von Lupine abschaltet, ist nicht veröffentlicht, darum zuerst auf der Werkbank testen. Reicht es nicht, bekommt der Gimbal einen eigenen Akku.
+
+**Eigener Gimbal-Akku für mindestens 3 Stunden Trail:** Der Gimbal braucht gerechnet rund 2 W. Mit Reserve für Kälte und Alterung sind das mindestens 1500 mAh bei 2S (7,4 V). Empfohlen ist ein 2S-Li-Ion-Pack mit 2600 mAh und Schutzschaltung: 8,2 h neu und warm, 5,2 h kalt und gealtert.
+
+**Licht für 3 Stunden:** Bei Kälte reicht der 3,5-Ah-Akku nur bis 6,7 W im Mittel, mit dem Gimbal am selben Akku bis 4,7 W. Mit dem 6,9-Ah-Akku von Lupine sind es 13,3 und 11,3 W.
 
 ## Eckdaten
 
@@ -60,7 +64,7 @@ Im schlimmsten Fall zieht alles zusammen rund 4,9 A. Die Zellen können das. Ab 
 | Helligkeit | 2100 Lumen, 115 Lux | Angabe von Lupine |
 | Reaktion | 20° in rund 70 ms, 60° in rund 155 ms | simuliert |
 | Bereich | 60° links und rechts, 5° hoch, 25° runter | im Programm begrenzt |
-| Leuchtdauer | 1:15 h bei 20 W, 2:30 h bei 10 W, mit Servos rund 1:10 und 2:15 h | Angabe von Lupine, Servos gerechnet |
+| Leuchtdauer | 1:15 h bei 20 W, 2:30 h bei 10 W, mit Servos rund 1:10 und 2:05 h | Angabe von Lupine, Servos gerechnet |
 | Gewicht | 214 g mit Piko und Garmin-Fuss, ohne Akku | aus dem CAD |
 
 ## Halterungen

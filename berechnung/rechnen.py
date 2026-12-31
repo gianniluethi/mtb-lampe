@@ -31,6 +31,11 @@ RUETTELN = 8.0                 # [A] Effektivwert in g, 2.4-mal der gemessene
 LENKSCHLAG = 500.0             # [A] Drehbeschleunigung des Lenkers in rad/s2, entspricht 19 g am Lenkerende
 AKKU_AH, AKKU_V = 3.5, 7.2     # [D] Lupine
 ZELLE_A, ZELLEN_OHM = 10., .12 # [D] LG MJ1 hoechstens 10 A; [A] zwei Zellen, Stecker und Kabel zusammen
+I_LEER = .03                   # [D] KST X08 Plus, Stromkurve bei 7.4 V: Strom ohne Last, steigt gerade bis I_BLOCK
+BLICK_ALLE, BLICK_DAUER = 2.0, .080                              # [A] alle 2 s ein schneller Blickwechsel: 80 ms voller Strom, beide Servos
+FAHRT_H = 3.0                  # Vorgabe: so lange muss ein eigener Gimbal-Akku auf dem Trail reichen
+BIS_63, KALT, ALT = .90, .80, .80                                # [A] nutzbar bis 6.3 V; bei rund 0 Grad; nach einigen Saisons
+EIGENE = (('2S LiPo 450 mAh (frueherer Vorschlag)', .45, 7.4, None), ('2S LiPo 1500 mAh', 1.5, 7.4, None), ('Ansmann 2S1P Li-Ion 2600 mAh', 2.6, 7.2, 5.0))  # [D] Ah, V, A
 HELM_AH, HELM_LADEN, HELM_STROM = .150, .050, .010               # [D] Ah; [D] A, Voreinstellung des XIAO; [A] A im Betrieb
 TPU = {'85A': 12.0, '95A': 50.0}                                 # [D] Zugmodul MPa, 95A je nach Hersteller 9 bis 67
 S_PETG, S_PETG_Z = 38., 19.    # [D] MPa, laengs und quer zu den Schichten (UltiMaker)
@@ -72,11 +77,30 @@ ia = 20/7.2+2*i84+.05; zeile('Akku im schlimmsten Fall bei 7.2 V und 20 W Licht'
 zeile('Spannung am fast leeren Akku dabei', f2(6.7-ia*ZELLEN_OHM), 'V', 6.7-ia*ZELLEN_OHM > 5.7, 'der 5-V-Regler braucht rund 5.7 V [A]')
 r = .0175*2*1.0/.5; zeile('Spannungsverlust, 1 m Kabel 2 x 0.5 mm2', f2(r*(2*i84+.05)), 'V', r*(2*i84+.05) < .2)
 c = 470e-6; zeile('Elko 470 uF: Einbruch nach 1 ms bei 1.2 A ohne Akku', f1(1.2*1e-3/c), 'V', None, 'puffert nur kurze Spitzen')
+# Verbrauch: Dauerlast aus der Abfahrt ueber die Stromkurve. Vorsichtig, weil ein getakteter Servo beim Halten weniger zieht
+def halten(M, R): return I_LEER+(I_BLOCK-I_LEER)*M*G*(R+R_TOL)*RUETTELN/servo(U_BLOCK)[0]
+P_HALTEN = U_BLOCK*(halten(M_SCHWENK, R_SCHWENK)+halten(M_NEIG, R_NEIG))
+P_BLICK = 2*U_BLOCK*I_BLOCK*BLICK_DAUER/BLICK_ALLE
+P_GIMBAL = .15/.9+P_HALTEN+P_BLICK                                   # [A] 0.15 W Rechner und Funk, Regler 90 %
+zeile('Gimbal im Mittel: Rechner + Halten + Blickwechsel', f2(P_GIMBAL), 'W', None, '%.2f + %.2f + %.2f, dauernd %.0f g' % (.15/.9, P_HALTEN, P_BLICK, RUETTELN))
 wh = AKKU_AH*AKKU_V
 for p in (20, 10, 6):
-    a, b = wh/p, wh/(p+.15/.9+.8)                                    # [A] 0.15 W Rechner, 0.8 W Servos im Mittel
+    a, b = wh/p, wh/(p+P_GIMBAL)
     zeile('Leuchtdauer bei %d W, ohne / mit Servos' % p, '%d:%02d / %d:%02d' % (a, a % 1*60, b, b % 1*60), 'h')
 zeile('Stehen gelassen, Akku leer nach rund', '%.0f' % (AKKU_AH/.05), 'h', None, '[A] 50 mA Ruhestrom')
+
+titel('Eigener Akku nur fuer den Gimbal: mindestens %.0f h Trail' % FAHRT_H)
+nutz = BIS_63*KALT*ALT
+zeile('Energie fuer die Fahrt', f1(P_GIMBAL*FAHRT_H), 'Wh'); zeile('davon nutzbar: bis 6.3 V x kalt x gealtert', '%.0f' % (nutz*100), '%')
+zeile('noetige Kapazitaet bei 7.4 V', '%.0f' % (P_GIMBAL*FAHRT_H/nutz/7.4*1000), 'mAh')
+for n, ah, v, imax in EIGENE:
+    neu, kalt = ah*v*BIS_63/P_GIMBAL, ah*v*nutz/P_GIMBAL
+    zeile(n, '%.1f / %.1f' % (neu, kalt), 'h', None if 'frueherer' in n else kalt >= FAHRT_H, 'neu und warm / kalt und gealtert'+(', reicht nicht' if kalt < FAHRT_H else ''))
+    if imax: zeile('  Strom im schlimmsten Fall', f2(2*i84+.05), 'A', 2*i84+.05 < imax*.75, 'erlaubt %.0f A dauernd' % imax)
+
+titel('Licht: mindestens %.0f h, Akku kalt, aber neu' % FAHRT_H)
+for n, e in (('Lupine 3.5 Ah', 25.2), ('Lupine 6.9 Ah', 50.)):       # [D] Wh
+    zeile(n+': Licht im Mittel hoechstens, Gimbal eigener Akku', f1(e*KALT/FAHRT_H), 'W'); zeile(n+': Licht im Mittel hoechstens, Gimbal am selben Akku', f1(e*KALT/FAHRT_H-P_GIMBAL), 'W')
 
 titel('Helmsensor: Akku und Laden')
 zeile('Ladestrom im Verhaeltnis zur Kapazitaet', f2(HELM_LADEN/HELM_AH), 'C', HELM_LADEN/HELM_AH <= .5, 'schonend bis 0.5 C')
