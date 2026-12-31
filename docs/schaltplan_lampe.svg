@@ -77,7 +77,7 @@
 <polyline points="264,570 440,570 440,530 500,530" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="104" y="420" width="160" height="60" rx="7" fill="#f6f7f8" stroke="#444" stroke-width="1.8"/>
 <text x="184" y="447" font-size="16" fill="#222" text-anchor="middle" font-weight="600">Servo Schwenken</text>
-<text x="184" y="466" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 V6</text>
+<text x="184" y="466" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 Plus V6</text>
 <polyline points="184,480 184,514" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="171,514 197,514" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="176,520 192,520" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
@@ -87,7 +87,7 @@
 <text x="202" y="502" font-size="12.5" fill="#7a4a21" text-anchor="start" font-weight="400">braun</text>
 <rect x="104" y="540" width="160" height="60" rx="7" fill="#f6f7f8" stroke="#444" stroke-width="1.8"/>
 <text x="184" y="567" font-size="16" fill="#222" text-anchor="middle" font-weight="600">Servo Neigen</text>
-<text x="184" y="586" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 V6</text>
+<text x="184" y="586" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 Plus V6</text>
 <polyline points="184,600 184,634" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="171,634 197,634" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="176,640 192,640" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>

@@ -13,41 +13,63 @@ def zeile(name, wert, einheit='', ok=None, soll=''):
 f1, f2 = (lambda x: '%.1f' % x), (lambda x: '%.2f' % x)
 
 # ---- Eingaben ---------------------------------------------------------------------------------
-SERVO = {3.8: (1.40, .18), 6.0: (2.20, .15), 8.4: (2.80, .09)}   # [D] KST X08 V6.0: Volt -> (kgf.cm, s/60 Grad)
-SERVO_I_BLOCK_6V, SERVO_DAUER = .43, .62                         # [D] Diagramm: A bei 2.2 kgf.cm; kgf.cm dauernd erlaubt
-M_GES, H_SP = .200, .0408      # [C] kg, Schwerpunkt ueber der Gehaeuse-Unterkante in m
-J_SCHWENK, M_SCHWENK, R_SCHWENK = 5.90e-5, .120, .0042           # [C] kg m2, kg, Abstand Schwerpunkt-Achse in m
-J_NEIG, M_NEIG, R_NEIG = 1.00e-5, .068, .0023                    # [C]
-STOSS = 15.0                   # [A] kurze Stossspitze am Lenker in g, keine Messung gefunden
+SERVOS = {   # [D] Volt -> (kgf.cm, s/60 Grad); dauernd erlaubtes Moment in kgf.cm; Strom blockiert (A, bei Volt); Gramm; Gehaeuse
+    'KST X08 Plus V6': ({3.8: (2.40, .18), 6.0: (3.85, .15), 7.4: (4.84, .12), 8.4: (5.30, .09)}, 1.2, (.89, 7.4), 9, '23.5 x 8 x 27.1'),
+    'KST X08 V6 (bisher)': ({3.8: (1.40, .18), 6.0: (2.20, .15), 7.4: (2.70, .12), 8.4: (2.80, .09)}, .62, (.43, 6.0), 8, '23.5 x 8 x 21.3'),
+    'KST X12-508': ({6.0: (4.20, .09), 7.4: (5.20, .08), 8.4: (6.20, .07)}, None, None, 20, '23 x 12 x 27.5')}
+GEWAEHLT = 'KST X08 Plus V6'
+SERVO, SERVO_DAUER, (I_BLOCK, U_BLOCK) = SERVOS[GEWAEHLT][:3]
+M_GES, H_SP = .214, .0444      # [C] kg, Schwerpunkt ueber der Gehaeuse-Unterkante in m
+J_SCHWENK, M_SCHWENK, R_SCHWENK = 7.24e-5, .128, .0028           # [C] kg m2, kg, Abstand Schwerpunkt-Achse in m
+J_NEIG, M_NEIG, R_NEIG = 9.6e-6, .068, .0018                     # [C]
+R_TOL = .002                   # [A] so viel darf der Schwerpunkt in echt daneben liegen (Piko, Kabel, Druck)
+# Am Lenker gemessen: Enduro-Rennen, Profis, 3.2 kHz (Kirkwood u. a. 2019, J Sci Cycling 8(1)): bis 33.4 m/s2 Effektivwert,
+# Spitze 144 m/s2. Beides ist frequenzgewichtet (Hand-Arm), der Sensor reichte bis 16 g. Ungewichtet ist es mehr, darum:
+STOSS_OFT = 144.14/G           # [D] haeufige Schlaege, rund 15 g
+STOSS = 40.0                   # [A] seltener harter Schlag in g, 2.7-mal die gemessene Spitze
+RUETTELN = 8.0                 # [A] Effektivwert in g, 2.4-mal der gemessene
+LENKSCHLAG = 500.0             # [A] Drehbeschleunigung des Lenkers in rad/s2, entspricht 19 g am Lenkerende
 AKKU_AH, AKKU_V = 3.5, 7.2     # [D] Lupine
+ZELLE_A, ZELLEN_OHM = 10., .12 # [D] LG MJ1 hoechstens 10 A; [A] zwei Zellen, Stecker und Kabel zusammen
+HELM_AH, HELM_LADEN, HELM_STROM = .150, .050, .010               # [D] Ah; [D] A, Voreinstellung des XIAO; [A] A im Betrieb
 TPU = {'85A': 12.0, '95A': 50.0}                                 # [D] Zugmodul MPa, 95A je nach Hersteller 9 bis 67
 S_PETG, S_PETG_Z = 38., 19.    # [D] MPa, laengs und quer zu den Schichten (UltiMaker)
 E_PETG = 1900.                 # [A] MPa, Steifigkeit von gedrucktem PETG
 F_M25, F_M2 = 200., 100.       # [A] N je Schraube, von Hand angezogen in Kunststoff
 
-def servo(u):
+def servo(u, S=None):
     """Blockiermoment in N m und Leerlauftempo in Grad/s, zwischen den Datenblattwerten interpoliert"""
-    v = sorted(SERVO); a, b = (v[0], v[1]) if u < v[1] else (v[1], v[2]); k = (u-a)/(b-a)
-    t = lambda x: (SERVO[x][0]*.0980665, 60/SERVO[x][1])
+    S = S or SERVO; v = sorted(S); a, b = next(((a, b) for a, b in zip(v, v[1:]) if u <= b)); k = (u-a)/(b-a)
+    t = lambda x: (S[x][0]*.0980665, 60/S[x][1])
     return t(a)[0]+k*(t(b)[0]-t(a)[0]), t(a)[1]+k*(t(b)[1]-t(a)[1])
 
 titel('Servos')
 for u in (6.3, 7.2, 8.4):
     m, w = servo(u); zeile('Leerlauftempo bei %.1f V' % u, '%.0f' % w, 'Grad/s', w >= 420 if u < 7 else None, 'TEMPO_MAX 420' if u < 7 else '')
 m63, w63 = servo(6.3)
-for n, J, M, R in (('Schwenken', J_SCHWENK, M_SCHWENK, R_SCHWENK), ('Neigen', J_NEIG, M_NEIG, R_NEIG)):
-    ruhe = M*G*R; st = ruhe*STOSS
-    zeile(n+': Haltemoment in Ruhe, falls Achse liegt', f1(ruhe*1e3), 'mN m', ruhe < SERVO_DAUER*.0980665, 'dauernd erlaubt %.0f' % (SERVO_DAUER*98.0665))
-    zeile(n+': Moment beim Stoss mit %.0f g' % STOSS, f1(st*1e3), 'mN m', st < m63/2, 'Blockiermoment %.0f, Reserve %.1f-fach' % (m63*1e3, m63/st))
+for n, J, M, R in (('Schwenken', J_SCHWENK, M_SCHWENK, R_SCHWENK+R_TOL), ('Neigen', J_NEIG, M_NEIG, R_NEIG+R_TOL)):
+    dauer = M*G*R*RUETTELN; dreh = J*LENKSCHLAG
+    zeile(n+': Dauerlast in der Abfahrt, %.0f g effektiv' % RUETTELN, f1(dauer*1e3), 'mN m', dauer < SERVO_DAUER*.0980665*.75, 'dauernd erlaubt %.0f' % (SERVO_DAUER*98.0665))
+    for g_, soll in ((STOSS_OFT, 2.5), (STOSS, 1.25)):
+        st = M*G*R*g_+dreh*g_/STOSS
+        zeile(n+': Schlag mit %.0f g und Lenkerschlag' % g_, f1(st*1e3), 'mN m', st*soll < m63, 'haelt %.0f, Reserve %.1f-fach, verlangt %.2f' % (m63*1e3, m63/st, soll))
     v = t = x = 0.; dt = 1e-4; wmax = math.radians(w63)              # Drehmoment faellt linear mit dem Tempo
     while v < .9*math.radians(420) and t < 1: v += m63*max(0, 1-v/wmax)/J*dt; x += v*dt; t += dt
     zeile(n+': Zeit bis 90 % von 420 Grad/s', f1(t*1e3), 'ms', t < .04, 'ohne Getriebetraegheit')
 
+titel('Servo-Vergleich, Schwenkachse bei 6.3 V (fast leerer Akku)')
+def reserve(S, R, J=J_SCHWENK, M=M_SCHWENK): return servo(6.3, S)[0]/(M*G*R*STOSS+J*LENKSCHLAG)
+for n, (S, dauer, _, gramm, mass) in SERVOS.items():
+    zeile(n, '%.0f' % (servo(6.3, S)[0]*1e3), 'mN m', None, '%.1f-fach bei %.0f g, %.0f Grad/s, %d g, %s mm' % (reserve(S, R_SCHWENK+R_TOL), STOSS, servo(6.3, S)[1], gramm, mass))
+alt = SERVOS['KST X08 V6 (bisher)']; Ra = .0042+R_TOL
+zeile('Vorher: X08 V6 ohne Ausgleichsgewicht', '%.2f' % reserve(alt[0], Ra, 5.9e-5, .120), '-fach', None, 'zu schwach. Dauerlast %.0f von %.0f mN m' % (.12*G*Ra*RUETTELN*1e3, alt[1]*98.0665))
+
 titel('Strom und Sicherung')
-i84 = SERVO_I_BLOCK_6V*8.4/6
+i84 = I_BLOCK*8.4/U_BLOCK
 zeile('ein Servo blockiert bei 8.4 V', f2(i84), 'A')
 zeile('Abgang im schlimmsten Fall (beide blockiert + Rechner)', f2(2*i84+.05), 'A', 2*i84+.05 < 3*.75, 'Sicherung 3 A, hoechstens 75 % davon')
-zeile('Akku im schlimmsten Fall bei 7.2 V und 20 W Licht', f2(20/7.2+2*i84+.05), 'A', None, 'Grenze des Akkus nicht veroeffentlicht')
+ia = 20/7.2+2*i84+.05; zeile('Akku im schlimmsten Fall bei 7.2 V und 20 W Licht', f2(ia), 'A', ia < ZELLE_A*.6, 'Zellen LG MJ1: 10 A [D]. Grenze der Lupine-Elektronik nicht veroeffentlicht')
+zeile('Spannung am fast leeren Akku dabei', f2(6.7-ia*ZELLEN_OHM), 'V', 6.7-ia*ZELLEN_OHM > 5.7, 'der 5-V-Regler braucht rund 5.7 V [A]')
 r = .0175*2*1.0/.5; zeile('Spannungsverlust, 1 m Kabel 2 x 0.5 mm2', f2(r*(2*i84+.05)), 'V', r*(2*i84+.05) < .2)
 c = 470e-6; zeile('Elko 470 uF: Einbruch nach 1 ms bei 1.2 A ohne Akku', f1(1.2*1e-3/c), 'V', None, 'puffert nur kurze Spitzen')
 wh = AKKU_AH*AKKU_V
@@ -55,6 +77,11 @@ for p in (20, 10, 6):
     a, b = wh/p, wh/(p+.15/.9+.8)                                    # [A] 0.15 W Rechner, 0.8 W Servos im Mittel
     zeile('Leuchtdauer bei %d W, ohne / mit Servos' % p, '%d:%02d / %d:%02d' % (a, a % 1*60, b, b % 1*60), 'h')
 zeile('Stehen gelassen, Akku leer nach rund', '%.0f' % (AKKU_AH/.05), 'h', None, '[A] 50 mA Ruhestrom')
+
+titel('Helmsensor: Akku und Laden')
+zeile('Ladestrom im Verhaeltnis zur Kapazitaet', f2(HELM_LADEN/HELM_AH), 'C', HELM_LADEN/HELM_AH <= .5, 'schonend bis 0.5 C')
+zeile('Ladezeit, leer bis voll', f1(HELM_AH/HELM_LADEN*1.25), 'h', None, '[A] 25 % Zuschlag, gegen Ende sinkt der Strom')
+zeile('Laufzeit', '%.0f' % (HELM_AH*.85/HELM_STROM), 'h', HELM_AH*.85/HELM_STROM > 4, '[A] 10 mA, 85 % nutzbar. Nicht gemessen')
 
 titel('Messschaltung')
 t = 27/127
@@ -72,20 +99,21 @@ q = raupe(TPU['85A'], 1/3)*.5; L = 26.4; I = 8*3.2**3/12
 d = q*L**4/(384*E_PETG*I); zeile('Boden biegt sich zwischen zwei Schrauben durch', '%.3f' % d, 'mm', d < .1, 'Pressung 0.2 mm')
 zeile('Unterdruck beim Abkuehlen von 40 auf 5 Grad ohne Membran', '%.0f' % (1013*(1-278/313)), 'hPa', None, 'saugt Wasser an, darum die Membran')
 
-titel('Vierteldreh-Fuss (P12), Stoss nach vorne')
+titel('Vierteldreh-Fuss (P12), Schlag nach vorne')
 h = H_SP+.0075                                                       # bis zu den Laschen
 def fuss(a):
     M = M_GES*G*a*h; F = M/.0145/2                                   # kippt ueber den Rand der Halterung, 14.5 mm vor der Mitte [A]
     return F, F*1.0*6/(11*1.6**2), F/(11*1.6), M
-F, sb, ta, M = fuss(STOSS)
+for g_, soll in ((STOSS_OFT, 2.5), (STOSS, 1.1)):
+    F, sb, ta, M = fuss(g_)
+    zeile('Biegespannung in der Lasche bei %.0f g' % g_, f1(sb), 'MPa', sb*soll < S_PETG, 'PETG %.0f, Reserve %.1f-fach, verlangt %.1f' % (S_PETG, S_PETG/sb, soll))
 zeile('Kippmoment bei %.0f g' % STOSS, f2(M), 'N m'); zeile('Kraft je Lasche', '%.0f' % F, 'N')
-zeile('Biegespannung in der Lasche', f1(sb), 'MPa', sb < S_PETG/2, 'PETG %.0f, Reserve %.1f-fach' % (S_PETG, S_PETG/sb))
-zeile('Lasche bricht rechnerisch ab', '%.0f' % (STOSS*S_PETG/sb), 'g')
+zeile('Lasche bricht rechnerisch ab', '%.0f' % (STOSS*S_PETG/sb), 'g', None, 'fuer Bikepark besser Lenkerklemme oder Vorbau')
 zp = M/(math.pi*24.9**3/32*1e-9)/1e6; zeile('Zug zwischen den Schichten im Zapfen', f1(zp), 'MPa', zp < S_PETG_Z/2, 'PETG quer %.0f' % S_PETG_Z)
 Fs = M/(2*.013)/2; zeile('Zug je M3-Schraube am Fuss', '%.0f' % Fs, 'N', Fs < 200)
 
 titel('Lager und Klemmungen')
-M = M_SCHWENK*G*STOSS*(.0587-.033); zeile('Kippmoment am Lager 6705 beim Stoss', f2(M), 'N m'); zeile('daraus Kraft auf die Kugeln', '%.0f' % (4.37*M/.0285), 'N', 4.37*M/.0285 < 400, '[A] statisch zulaessig rund 800 N')
+M = M_SCHWENK*G*STOSS*(.0631-.038); zeile('Kippmoment am Lager 6705 beim Stoss', f2(M), 'N m'); zeile('daraus Kraft auf die Kugeln', '%.0f' % (4.37*M/.0285), 'N', 4.37*M/.0285 < 400, '[A] statisch zulaessig rund 800 N')
 F = M/.0125/2; zeile('Zug je M2.5-Schraube der Klemmscheibe', '%.0f' % F, 'N', F < F_M25)
 Fk = 2*.5*150; zeile('Piko in der Schelle: Reibung haelt', '%.0f' % Fk, 'N', Fk > .055*G*STOSS*2, 'Stoss %.0f N, [A] 150 N Schraubenkraft, Reibwert 0.5' % (.055*G*STOSS))
 F = M_GES*G*STOSS*(H_SP+.0242)/.0176; Fr = 4*400*.3; zeile('Lenkerklemme: Umfangskraft beim Stoss', '%.0f' % F, 'N', Fr*2 > F*1.5, 'Reibung haelt %.0f N, [A] 400 N je M4, Reibwert 0.3' % (Fr*2))

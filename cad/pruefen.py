@@ -21,6 +21,11 @@ def check(g):
             v = vol(flat[i][3], flat[j][3])
             if frozenset((flat[i][0], flat[j][0])) in PRESS: continue            # gewollte Pressung, wird unten geprueft
             if v > .3: print('  %s/%s x %s/%s: %.1f mm3' % (flat[i][0], flat[i][2], flat[j][0], flat[j][2], v))
+    # Laden: Ein USB-C-Stecker mit 12.35 x 6.5 mm Griff muss bis an die Buchse kommen (Metallteil 8.3 x 2.6 x 6.6 mm)
+    ub = [f for f in flat if f[2] == 'USB-C' and f[0].endswith('Helm')][0][3].boundingBox
+    ux, uz = ub.maxPoint.x*10, (ub.minPoint.z+ub.maxPoint.z)*5
+    griff = g['box'](ux+.3, ux+25, -6.175, 6.175, uz-3.25, uz+3.25); hg = [f for f in flat if f[0] == 'P21_Helm_Gehaeuse'][0][3]
+    print('--- USB-Stecker am Helm bis 0.3 mm vor die Buchse: %.1f mm3 im Gehaeuse (muss 0 sein)' % vol(griff, hg))
     def rot(b, ax, o, deg):
         m = ac.Matrix3D.create(); m.setToRotation(math.radians(deg), ax, o); c = T.copy(b); T.transform(c, m); return c
     Z, Y = ac.Vector3D.create(0, 0, 1), ac.Vector3D.create(0, 1, 0)
@@ -65,14 +70,14 @@ def check(g):
         print('  %s: %s' % (name, 'geschlossen, %.1f cm3' % (max(zu)/1000) if zu and max(zu) > 2000 else 'OFFEN')); return bool(zu and max(zu) > 2000)
     b, cz, cy = g['box'], g['cz'], g['cy']; V_ = {(f[0], f[2]): f[3] for f in flat}
     def basis(): return [K['P01_Bodenplatte'], K['P02_Gehaeuse'], K['P03_Bodendichtung_TPU'], K['P11_Tasterkappe_TPU'],
-             cy(-22, -24, -17, 14, 4.19), b(-26.2, -17.8, 17, 24, 11.01, 16.99), cz(0, 0, 31, 34.9, 16.05), cz(14, 0, .5, 3, 1.3)]
+             cy(-22, -24, -17, 14, 4.19), b(-26.2, -17.8, 17, 24, 11.01, 16.99), cz(0, 0, 36, 39.9, 16.05), cz(14, 0, .5, 3, 1.3)]
     innen('Basis', b(-60, 40, -40, 40, -10, 50), basis())
     t = basis(); t[2] = b(200, 201, 0, 1, 0, 1); innen('Gegenprobe ohne Bodendichtung (muss OFFEN sein)', b(-60, 40, -40, 40, -10, 50), t)
     a = g['TILT_Z']
     innen('Servokappe', b(-30, 30, 10, 70, 10, 110), [K['P06_Gabel'], K['P07_Servokappe'], K['P08_Servodichtung_TPU'], b(-4.2, 4.2, 44, 47.6, a-25, a-20.9), cy(0, 27.3, 28.5, a, 4.2)])
-    innen('Helmsensor', b(-200, -100, -40, 40, 80, 150), [K['P19_Helm_Boden'], K['P20_Helm_Dichtung_TPU'], K['P21_Helm_Gehaeuse'], K['P22_Helm_Stopfen_TPU'], V_[('D_Helm_Stopfen_zweites_Stueck', 'Stopfen Schalter')]])
-    m = {'E_Servo_Schwenken_KST_X08': 8, 'E_Servo_Neigen_KST_X08': 8, 'E_XIAO_nRF52840_Sense_Lampe': 3, 'E_Lochraster_Taster': 3, 'E_Regler_D24V5F5': 0.6, 'E_Elko_470uF_16V': 1.2,
-         'E_Lager_6705_2RS_Aussenring': 4, 'E_Lager_6705_2RS_Innenring': 4, 'E_Lager_623_2RS': 1.6, 'E_Klemmschraube_M3x30': 2, 'E_Lupine_Piko_Platzhalter': 55}
+    innen('Helmsensor', b(-200, -100, -40, 40, 80, 150), [K['P19_Helm_Boden'], K['P20_Helm_Dichtung_TPU'], K['P21_Helm_Gehaeuse'], K['P22_Helm_Stopfen_Schalter_TPU'], K['P23_Helm_Stopfen_USB_TPU']])
+    m = {'E_Servo_Schwenken_KST_X08_Plus': 9, 'E_Servo_Neigen_KST_X08_Plus': 9, 'E_XIAO_nRF52840_Sense_Lampe': 3, 'E_Lochraster_Taster': 3, 'E_Regler_D24V5F5': 0.6, 'E_Elko_470uF_16V': 1.2,
+         'E_Lager_6705_2RS_Aussenring': 4, 'E_Lager_6705_2RS_Innenring': 4, 'E_Lager_623_2RS': 1.6, 'E_Ausgleichsstifte_5x18': 8.3, 'E_Klemmschraube_M3x30': 2, 'E_Lupine_Piko_Platzhalter': 55}
     d = af.Design.cast(ac.Application.get().activeProduct)
     def com(sel):
         M = X = Yy = Zz = 0
@@ -109,11 +114,11 @@ def check(g):
     weg('2 Lager von oben', lag, ['P02_Gehaeuse']+ho, auf)
     weg('3 Haltering von oben', ['P04_Haltering'], ['P02_Gehaeuse']+lag, auf)
     weg('4 Gabel von oben', ['P06_Gabel'], ['P02_Gehaeuse', 'P04_Haltering']+lag+ho, auf)
-    weg('5 Schwenkservo von unten', ['E_Servo_Schwenken_KST_X08'], ['P02_Gehaeuse', 'P05_Klemmscheibe'], ab)
+    weg('5 Schwenkservo von unten', ['E_Servo_Schwenken_KST_X08_Plus'], ['P02_Gehaeuse', 'P05_Klemmscheibe'], ab)
     weg('6 Boden mit Elektronik von unten', ['P01_Bodenplatte', 'P03_Bodendichtung_TPU', 'E_XIAO_nRF52840_Sense_Lampe', 'E_Lochraster_Taster', 'E_Regler_D24V5F5', 'E_Elko_470uF_16V'],
-        ['P02_Gehaeuse', 'P11_Tasterkappe_TPU', 'E_Servo_Schwenken_KST_X08'], ab)
+        ['P02_Gehaeuse', 'P11_Tasterkappe_TPU', 'E_Servo_Schwenken_KST_X08_Plus'], ab)
     weg('7 Schelle mit Horn von vorne', ['P09_Lampenschelle', 'E_Servohorn_Neigen'], ['P06_Gabel', 'E_Lager_623_2RS'], vor)
-    weg('8 Neigeservo von aussen', ['E_Servo_Neigen_KST_X08'], ['P06_Gabel', 'P09_Lampenschelle'], li)
-    weg('9 Servokappe von aussen', ['P07_Servokappe', 'P08_Servodichtung_TPU'], ['P06_Gabel', 'E_Servo_Neigen_KST_X08'], li)
+    weg('8 Neigeservo von aussen', ['E_Servo_Neigen_KST_X08_Plus'], ['P06_Gabel', 'P09_Lampenschelle'], li)
+    weg('9 Servokappe von aussen', ['P07_Servokappe', 'P08_Servodichtung_TPU'], ['P06_Gabel', 'E_Servo_Neigen_KST_X08_Plus'], li)
     weg('10 Piko von vorne', ['E_Lupine_Piko_Platzhalter'], ['P09_Lampenschelle', 'P06_Gabel'], vor)
     weg('Gegenprobe Haltering nach der Gabel', ['P04_Haltering'], ['P06_Gabel'], auf)

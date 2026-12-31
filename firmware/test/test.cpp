@@ -45,6 +45,29 @@ int main() {
   for (float b : {.05f, .1f, .2f}) { e = fahrt(300, b, [&](float, Q& h, Q& l, float& s, float& n) { s = n = 0; h = l = {1,0,0,0}; });
     PRUEF(e.maxS < b*25*1.5f + 1.5f, "5 min Fahrt mit %.2f Grad/s Restdrift: max %.1f Grad (ohne Korrektur %.0f)", b, e.maxS, b*300); }
 
+  puts("-- Abfahrt: 3.4 g Effektivwert am Lenker, alle 0.5 s ein Schlag mit 40 g, Sensor uebersteuert bei 8 g");
+  for (float hang : {-10.f, -25.f}) { const float dt = 1/208.f; Lage h, l; Richtung R; Sensorwache wh, wl; V3 g, a;
+    Sim sh{euler(4, 12, -6), {1.2f,-.8f,.9f}, .01f}, sl{euler(-2, -5, 3), {-.7f,.5f,-1.1f}, .01f}; bool heil = true; float mxS = 0, mxN = 0; double s2 = 0; int n = 0;
+    auto roh = [&](Sensorwache& w, V3 gr, V3& be) {            // wie der echte Sensor: ganze Zahlen, bei 8 g und 1000 Grad/s ist Schluss
+      auto z = [](float x) { return (int16_t)klemm(x, -32768, 32767); };
+      int16_t v[6] = { z(gr.x/RAD/.035f), z(gr.y/RAD/.035f), z(gr.z/RAD/.035f), z(be.x/.000244f), z(be.y/.000244f), z(be.z/.000244f) };
+      be = { v[3]*.000244f, v[4]*.000244f, v[5]*.000244f }; heil &= w.neu(v); };
+    for (int i = 0; i < 208*6; i++) { sh.mess({1,0,0,0}, dt, g, a); h.neu(g, a, dt); sl.mess({1,0,0,0}, dt, g, a); l.neu(g, a, dt); }
+    R.kalibrieren(h.q, l.q, 7); V3 rh{0,0,0}, rl{0,0,0};
+    for (int i = 0; i < 208*180; i++) { float t = i*dt, auf = std::min(t/3, 1.f);
+      float lenk = auf*(12*sinf(6.2832f*.7f*t) + 1.5f*sinf(6.2832f*14*t)), nick = auf*(hang + 1.0f*sinf(6.2832f*11*t));   // Lenker schlaegt, Kopf bleibt ruhig
+      sh.mess(euler(0, auf*hang, 0), dt, g, a);
+      auto ruettle = [&](V3& zst, float eff, float schlag) {    // Ruetteln um 25 Hz, senkrecht staerker als quer
+        float k = .53f, st = sqrtf((2-k)/k); zst = { zst.x + k*(r()*eff*.45f*st - zst.x), zst.y + k*(r()*eff*.35f*st - zst.y), zst.z + k*(r()*eff*.82f*st - zst.z) };
+        float ts = fmodf(t, .5f), p = ts < .010f ? schlag*sinf(3.1416f*ts/.010f) : 0;
+        a = { a.x + auf*(zst.x - .5f*p), a.y + auf*(zst.y + .2f*p), a.z + auf*(zst.z + .84f*p) }; };
+      ruettle(rh, .8f, 6); roh(wh, g, a); h.neu(g, a, dt);
+      sl.mess(euler(lenk, nick, 0), dt, g, a); ruettle(rl, 3.4f, 40); roh(wl, g, a); l.neu(g, a, dt);
+      Winkel w = R.rechnen(auspacken(packen(h.q, 0, 0, 7, true)), l.q, dt);
+      float eS = w.schwenk + lenk, eN = w.neig - (auf*hang - nick)*cosf(lenk*RAD); if (t > 3) { mxS = std::max(mxS, fabsf(eS)); mxN = std::max(mxN, fabsf(eN)); s2 += eS*eS; n++; } }
+    PRUEF(heil, "Hang %.0f Grad, 3 min: Schlaege gelten nicht als Sensorausfall", hang);
+    PRUEF(mxS < 6 && mxN < 4, "Hang %.0f Grad, 3 min: Richtung bleibt, Fehler hoechstens %.1f / %.1f Grad, rms %.1f", hang, mxS, mxN, sqrt(s2/n)); }
+
   puts("-- Grenzen und Blendschutz");
   float minAbst = 180; bool drin = true; Regler rg;
   for (int i = 0; i < 400000; i++) { Winkel k { r()*90, r()*60 }; if (i % 9973 == 0) k.schwenk = NAN;

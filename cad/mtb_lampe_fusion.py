@@ -12,10 +12,11 @@ VORBAU_GRAD = 25.0                           # Neigung der Vorbau-Oberseite: 90 
 HORN_L, HORN_W, HORN_T = 20.0, 5.5, 2.0      # Servohorn (am echten Horn nachmessen!)
 HELM_R = 110.0                               # Radius der Helmschale unter dem Sensor
 YAW_LIM, TILT_UP, TILT_DN = 60.0, 5.0, 25.0  # Grad
-TILT_Z = 66.0                                # Hoehe der Neigeachse
+TILT_Z = 71.0                                # Hoehe der Neigeachse
 FX = -12.0                                   # Mitte der Wechselfuesse
 # Dichtungen (TPU 85A): duenne Lage mit umlaufender Raupe. Gezeichnet ist der entspannte Zustand,
 # die Raupe ueberschneidet das Gegenstueck darum um die Pressung. Kraefte: berechnung/rechnen.py
+STIFT_D, STIFT_Z = 5.0, (47.5, 54.5, 61.5)  # Zylinderstifte 5 x 18 aus Stahl als Gegengewicht im rechten Gabelarm
 RAUPE_B, RAUPE_H = 0.5, 0.6                  # Breite und Hoehe der Raupe
 # ----------------------------------------------------------------------------------
 
@@ -119,10 +120,10 @@ BLACK, GREY, ORANGE, GREEN, BLUE, STEEL, ALU, YEL, LENS = (
     (175, 180, 185), (205, 208, 212), (250, 215, 70), (190, 220, 240))
 TPU, DARK = (0, 150, 165), (75, 80, 86)
 
-def servo_z(ztop):                          # KST X08 V6: Welle nach oben bei x=0,y=0
+def servo_z(ztop):                          # KST X08 Plus V6: Welle nach oben bei x=0,y=0 (Masse aus dem Datenblatt)
     b = box(-17.36, 6.14, -4, 4, ztop-16.8, ztop)
     add(b, box(-20.36, 9.14, -4, 4, ztop-6.25, ztop-5.25), cz(0, 0, ztop, ztop+3.2, 2.0))
-    add(b, box(-17.0, -9.0, -3, 3, ztop-21.25, ztop-16.8))
+    add(b, cz(-12.86, 0, ztop-27.1, ztop-16.7, 3.5))   # Motor steht 10.3 mm unten heraus
     return cut(b, cz(7.64, 0, ztop-7, ztop-5, 1.0), cz(-18.86, 0, ztop-7, ztop-5, 1.0))
 
 # Platz der uebrigen Fuesse in der Gesamtansicht (im Skript entstehen sie an der Lampe, damit die Pruefung passt)
@@ -167,21 +168,21 @@ def build():
     cut(boden, cz(14, 0, -.1, 3.3, 1.25), cz(14, 0, 2.4, 3.3, 5.0))                    # Druckausgleich, Membran innen
     part('P01_Bodenplatte', 'B', True, ('Bodenplatte', boden, ORANGE))
 
-    haube = add(slab(XB, 0, R0, 1.6, 31, 8), cz(0, 0, 24, 35, 20.5))
-    cut(haube, slab(XB, 0, 22.6, 1.5, 4.2), slab(XB, 0, RI, 4.1, 28, 5.5), slab(XB, 0, 21.7, 12, 28, 6.7))
+    haube = add(slab(XB, 0, R0, 1.6, 36, 8), cz(0, 0, 29, 40, 20.5))
+    cut(haube, slab(XB, 0, 22.6, 1.5, 4.2), slab(XB, 0, RI, 4.1, 33, 5.5), slab(XB, 0, 21.7, 12, 33, 6.7))
     for x, y in ring6:
         x2, y2 = nach_aussen(x, y, 19.5)
-        add(haube, cz(x, y, 4.2, 28.2, 3.6), cz(x2, y2, 4.2, 25.5, 3.2))
-    add(haube, box(6.5, 18.5, -4, 4, 21.75, 28.5), box(-23.5, -17.7, -4, 4, 21.75, 28.5))
+        add(haube, cz(x, y, 4.2, 33.2, 3.6), cz(x2, y2, 4.2, 30.5, 3.2))
+    add(haube, box(6.5, 18.5, -4, 4, 26.75, 33.5), box(-23.5, -17.7, -4, 4, 26.75, 33.5))
     add(haube, box(-27.5, -16.5, 16.5, 21.5, 9.8, 18.2), cy(-22, -21.5, -16.5, 14, 5.4))   # Vergusstoepfe
     cut(haube, box(-26.2, -17.8, 16.4, 21, 11, 17), box(-26.2, -17.8, 20.9, 24.1, 12.2, 15.8))
     cut(haube, cy(-22, -21, -16.4, 14, 4.2), cy(-22, -24.1, -20.9, 14, 2.6))
-    cut(haube, cz(0, 0, 31, 35.1, 16.05), cz(0, 0, 27.4, 31.1, 14.8))
+    cut(haube, cz(0, 0, 36, 40.1, 16.05), cz(0, 0, 32.4, 36.1, 14.8))
     for x, y in ring6: cut(haube, cz(x, y, 4.1, 11.5, 1.7))
-    cut(haube, cz(7.64, 0, 21.7, 27.3, 0.8), cz(-18.86, 0, 21.7, 27.3, 0.8))
+    cut(haube, cz(7.64, 0, 26.7, 32.3, 0.8), cz(-18.86, 0, 26.7, 32.3, 0.8))
     r4 = [(18.3*math.cos(math.radians(w)), 18.3*math.sin(math.radians(w))) for w in (45, 135, 225, 315)]
-    for x, y in r4: cut(haube, cz(x, y, 29.5, 35.1, 0.8))
-    cut(haube, cz(-33, 0, 27.9, 31.1, 4.1), cz(-33, 0, 27.9, 29.2, 6.2))
+    for x, y in r4: cut(haube, cz(x, y, 34.5, 40.1, 0.8))
+    cut(haube, cz(-33, 0, 32.9, 36.1, 4.1), cz(-33, 0, 32.9, 34.2, 6.2))
     part('P02_Gehaeuse', 'B', True, ('Haube', haube, BLACK))
 
     def lappen(z0, z1):                       # Dichtungsumriss: Rand plus Lappen rund um jede Schraube
@@ -196,16 +197,16 @@ def build():
         *[cut(cz(x, y, 3.7, 3.8+RAUPE_H, 2.75+hb2), cz(x, y, 3.6, 4.5, 2.75-hb2)) for x, y in ring6])
     part('P03_Bodendichtung_TPU', 'B', True, ('Dichtung', bd, TPU))
 
-    ring = cut(cz(0, 0, 35, 36.5, 20.5), cz(0, 0, 34.9, 36.6, 15.0))
-    for x, y in r4: cut(ring, cz(x, y, 34.9, 36.6, 1.1))
+    ring = cut(cz(0, 0, 40, 41.5, 20.5), cz(0, 0, 39.9, 41.6, 15.0))
+    for x, y in r4: cut(ring, cz(x, y, 39.9, 41.6, 1.1))
     part('P04_Haltering', 'B', True, ('Haltering', ring, ORANGE))
-    kappe = add(cz(-33, 0, 28, 29.2, 6.0), cz(-33, 0, 29, 31.6, 3.9), cz(-33, 0, 26.9, 28.1, 1.6))
+    kappe = add(cz(-33, 0, 33, 34.2, 6.0), cz(-33, 0, 34, 36.6, 3.9), cz(-33, 0, 31.9, 33.1, 1.6))
     part('P11_Tasterkappe_TPU', 'B', True, ('Tasterkappe', kappe, TPU))
 
-    part('E_Servo_Schwenken_KST_X08', 'B', False, ('Servo', servo_z(27), STEEL))
+    part('E_Servo_Schwenken_KST_X08_Plus', 'B', False, ('Servo', servo_z(32), STEEL))
     def race(z0, z1, ri, r1, r2, ro):
         return cut(cz(0, 0, z0, z1, r1), cz(0, 0, z0-.1, z1+.1, ri)), cut(cz(0, 0, z0, z1, ro), cz(0, 0, z0-.1, z1+.1, r2))
-    ir, orr = race(31, 35, 12.5, 13.6, 15.0, 16.0)
+    ir, orr = race(36, 40, 12.5, 13.6, 15.0, 16.0)
     part('E_Lager_6705_2RS_Aussenring', 'B', False, ('Aussenring', orr, ALU))
     part('E_XIAO_nRF52840_Sense_Lampe', 'B', False, ('Platine', box(-41.5, -20.5, -8.9, 8.9, 11.1, 12.3), GREEN),
          ('USB-C', box(-41.6, -34.2, -4.5, 4.5, 12.3, 15.5), STEEL), ('Funkmodul', box(-33, -22.5, -5.5, 5.5, 12.3, 14.3), ALU))
@@ -213,7 +214,7 @@ def build():
     wid = box(-39.7, -37.8, -4.5, 4.5, 19.6, 21.5)
     for x in (-29.8, -27.7, -25.6): add(wid, box(x, x+1.9, -4.5, 4.5, 19.6, 21.5))
     part('E_Lochraster_Taster', 'B', False, ('Platine', box(-39.9, -22.1, -9.5, 9.5, 18, 19.6), GREEN), ('Stiftleisten', leisten, BLACK),
-         ('Taster', box(-36, -30, -3, 3, 19.6, 26.8), STEEL), ('Widerstaende', wid, BLUE))
+         ('Taster', add(box(-36, -30, -3, 3, 19.6, 23.2), cz(-33, 0, 23.1, 31.8, 1.75)), STEEL), ('Widerstaende', wid, BLUE))
     part('E_Regler_D24V5F5', 'B', False, ('Platine', box(-16.5, -3.5, 4.9, 6.4, 3.4, 13.6), GREEN), ('Drossel', box(-13, -8, 6.4, 7.9, 6, 11), DARK))
     part('E_Elko_470uF_16V', 'B', False, ('Elko', cx(-16, -4, -9, 7.6, 4.0), BLUE))
     part('E_Silikon_Verguss', 'B', False, ('Servokabel', box(-26.1, -17.9, 16.6, 24, 12.3, 15.7), GREY), ('Akkukabel', cy(-22, -24, -16.6, 14, 2.5), GREY))
@@ -280,37 +281,39 @@ def build():
 
     # --- Schwenkgruppe ------------------------------------------------------------
     part('E_Lager_6705_2RS_Innenring', 'Y', False, ('Innenring', ir, ALU))
-    disc = cut(cz(0, 0, 28.2, 31, 13.3), box(-HORN_L/2-.1, HORN_L/2+.1, -HORN_W/2-.1, HORN_W/2+.1, 28.1, 28.2+HORN_T),
-               cz(0, 0, 28.1, 28.2+HORN_T, 3.7), cz(0, 0, 28, 31.1, 3.0))
-    for s in (1, -1): cut(disc, cz(0, s*8.6, 28, 31.1, 1.4), cz(0, s*8.6, 28.1, 29.4, 2.5, 1.4))
+    disc = cut(cz(0, 0, 33.2, 36, 13.3), box(-HORN_L/2-.1, HORN_L/2+.1, -HORN_W/2-.1, HORN_W/2+.1, 33.1, 33.2+HORN_T),
+               cz(0, 0, 33.1, 33.2+HORN_T, 3.7), cz(0, 0, 33, 36.1, 3.0))
+    for s in (1, -1): cut(disc, cz(0, s*8.6, 33, 36.1, 1.4), cz(0, s*8.6, 33.1, 34.4, 2.5, 1.4))
     part('P05_Klemmscheibe', 'Y', True, ('Klemmscheibe', disc, ORANGE))
-    part('E_Servohorn_Schwenken', 'Y', False, ('Horn', cut(add(box(-HORN_L/2, HORN_L/2, -HORN_W/2, HORN_W/2, 28.2, 28.2+HORN_T),
-         cz(0, 0, 28.2, 28.2+HORN_T, 3.6)), cz(0, 0, 28, 31, 2.05)), STEEL))
+    part('E_Servohorn_Schwenken', 'Y', False, ('Horn', cut(add(box(-HORN_L/2, HORN_L/2, -HORN_W/2, HORN_W/2, 33.2, 33.2+HORN_T),
+         cz(0, 0, 33.2, 33.2+HORN_T, 3.6)), cz(0, 0, 33, 36, 2.05)), STEEL))
 
-    yoke = rdisc(0, 0, 24, 31.8, 41.5, 3.5)
-    cut(yoke, cz(0, 0, 31.7, 37.2, 21.4))                                   # Schuerze ueber dem Lager
-    add(yoke, cz(0, 0, 31, 36, 12.45), cz(0, 0, 35, 38, 13.4))
-    add(yoke, rbox(-11, 11, -37, 33.75, 37.2, 41.5, 2), ry(-11, 11, 27.3, 33.75, 37.2, a+13.5, 8),
-        cut(rbox(-10, 10, -37, -25, 37.2, a+3, 3), box(-20, 20, -29.1, -20, 45, 90)), cy_rund(0, -37, -29.1, a, 10, 3))
-    add(yoke, cut(box(-11, 11, 21.3, 27.5, 41.3, 47.5), cx(-12, 12, 21.3, 47.5, 6)), cut(box(-10, 10, -29.3, -23.1, 41.3, 47.5), cx(-12, 12, -23.1, 47.5, 6)))
-    cut(yoke, cz(0, 0, 30.9, 41.6, 3.3))
-    for s in (1, -1): cut(yoke, cz(0, s*8.6, 30.9, 39, 1.05))
+    yoke = rdisc(0, 0, 24, 36.8, 46.5, 3.5)
+    cut(yoke, cz(0, 0, 36.7, 42.2, 21.4))                                   # Schuerze ueber dem Lager
+    add(yoke, cz(0, 0, 36, 41, 12.45), cz(0, 0, 40, 43, 13.4))
+    add(yoke, rbox(-11, 11, -37, 33.75, 42.2, 46.5, 2), ry(-11, 11, 27.3, 33.75, 42.2, a+13.5, 8),
+        cut(rbox(-10, 10, -37, -25, 42.2, a+3, 3), box(-20, 20, -29.1, -20, 50, 95)), cy_rund(0, -37, -29.1, a, 10, 3))
+    add(yoke, cut(box(-11, 11, 21.3, 27.5, 46.3, 52.5), cx(-12, 12, 21.3, 52.5, 6)), cut(box(-10, 10, -29.3, -23.1, 46.3, 52.5), cx(-12, 12, -23.1, 52.5, 6)))
+    cut(yoke, cz(0, 0, 35.9, 46.6, 3.3))
+    for s in (1, -1): cut(yoke, cz(0, s*8.6, 35.9, 44, 1.05))
     cut(yoke, box(-4.25, 4.25, 28.5, 33.85, a-17.6, a+6.4), cy(0, 27.2, 28.6, a, 4.2))
     for z in (a+7.64, a-18.86): cut(yoke, cy(0, 29, 33.85, z, 0.8))
     kap = [(sx*8.5, z) for sx in (1, -1) for z in (a-18.5, a-6, a+7)]
     for x, z in kap: cut(yoke, cy(x, 29.3, 33.85, z, 0.8))
     cut(yoke, cy(0, -33.1, -29.0, a, 5.05), cy(0, -37.1, -33.0, a, 3.3))
+    for z in STIFT_Z: cut(yoke, cx(-10.1, 8.6, -33.05, z, STIFT_D/2+.05))          # Stahlstifte gleichen den Neigeservo aus
     part('P06_Gabel', 'Y', True, ('Gabel', yoke, BLACK))
+    part('E_Ausgleichsstifte_5x18', 'Y', False, *[('Stift %d' % (i+1), cx(-9.4, 8.6, -33.05, z, STIFT_D/2), STEEL) for i, z in enumerate(STIFT_Z)])
 
     def turn(b):  # Servo von Z-Lage in Neigelage: Welle zeigt nach -Y, Achse auf Hoehe a
         m = ac.Matrix3D.create()
         m.setWithCoordinateSystem(P(0, 28.5/10, a/10), V(0, 0, 1), V(-1, 0, 0), V(0, -1, 0))
         T.transform(b, m); return b
-    part('E_Servo_Neigen_KST_X08', 'Y', False, ('Servo', turn(servo_z(0)), STEEL))
+    part('E_Servo_Neigen_KST_X08_Plus', 'Y', False, ('Servo', turn(servo_z(0)), STEEL))
     y0 = 34.55
-    cap = add(cut(rbox(-7.8, 7.8, 24, 52.5, a-24, a+12.5, 5), box(-20, 20, 0, y0, 0, 120)), ry(-11, 11, y0, y0+2.8, a-25, a+13.5, 8))
-    cut(cap, box(-5.2, 5.2, y0-.1, 50.3, a-20.9, a+9.7), box(-4.2, 4.2, 44.0, 47.6, a-26, a-20.8))
-    for x, z in kap: cut(cap, cy(x, y0-.1, y0+2.9, z, 1.1), cy(x, y0+2.0, 53, z, 2.1))
+    cap = add(cut(add(rbox(-7.8, 7.8, 24, 48.8, a-24, a+12.5, 5), rbox(-7.8, 7.8, 24, 59.2, a-24, a-4.8, 5)), box(-20, 20, 0, y0, 0, 120)), ry(-11, 11, y0, y0+2.8, a-25, a+13.5, 8))
+    cut(cap, box(-5.2, 5.2, y0-.1, 46.6, a-20.9, a+9.7), box(-5.2, 5.2, 46.5, 57.0, a-20.9, a-7.9), box(-4.2, 4.2, 44.0, 47.6, a-26, a-20.8))
+    for x, z in kap: cut(cap, cy(x, y0-.1, y0+2.9, z, 1.1), cy(x, y0+2.0, 60, z, 2.1))
     part('P07_Servokappe', 'Y', True, ('Servokappe', cap, ORANGE))
     sd = ry(-11, 11, y0-.4, y0, a-25, a+13.5, 8)                            # Spalt 0.8, Lage 0.4 + Raupe 0.6 zur Gabel: Pressung 0.2
     for x, z in kap: add(sd, cy(x, 33.75, y0, z, 1.9))                      # Augen in voller Dicke als Anschlag
@@ -319,7 +322,7 @@ def build():
     for x, z in kap: cut(sd, cy(x, 33.6, 34.7, z, 1.1))
     part('P08_Servodichtung_TPU', 'Y', True, ('Dichtung', sd, TPU))
     part('E_Lager_623_2RS', 'Y', False, ('Lager', cut(cy(0, -33.1, -29.1, a, 5.0), cy(0, -34, -29, a, 1.5)), ALU))
-    part('P10_Stopfen_TPU', 'Y', True, ('Stopfen Gabelmitte', add(cz(0, 0, 39.5, 41.6, 3.3), rdisc(0, 0, 5, 41.5, 42.6, .5)), TPU))
+    part('P10_Stopfen_TPU', 'Y', True, ('Stopfen Gabelmitte', add(cz(0, 0, 44.5, 46.6, 3.3), rdisc(0, 0, 5, 46.5, 47.6, .5)), TPU))
     part('D_Stopfen_zweites_Stueck', 'Y', False, ('Stopfen Neigeachse', add(cy(0, -37.1, -35, a, 3.3), cy(0, -38.1, -37, a, 5)), TPU))
 
     # --- Kopf: Klemmschelle fuer die Lupine Piko ------------------------------------
@@ -361,15 +364,19 @@ def build():
     hg = cut(rbox(hx-24, hx+24, -16, 16, hz_-12, hz_+17, 6), box(hx-30, hx+30, -20, 20, hz_-20, hz_+hs), rz(hx-21, hx+21, -13, 13, hz_+2, hz_+14.5, 3))
     for x, y in hp: add(hg, cz(x, y, hz_+hs, hz_+14.6, 2.4))
     for x, y in hp: cut(hg, cz(x, y, hz_+2.7, hz_+10, 0.8))
-    for s in (1, -1):
-        cut(hg, rx(hx+min(s*20.9, s*24.1), hx+max(s*20.9, s*24.1), -5.2, 5.2, hz_+7.0, hz_+11.8, 1.5),
-            rx(hx+min(s*22.8, s*24.1), hx+max(s*22.8, s*24.1), -7, 7, hz_+5.4, hz_+13.4, 2.5))
+    # Hinten Schalter, vorne USB. Die Buchse liegt 3 mm hinter der Aussenwand: Der ganze Stecker (bis 13 x 7 mm) muss durch
+    # die Wand passen, sonst rastet er nicht ein und der Akku laedt nicht.
+    OEFF = {-1: (5.2, 7.0, 11.8, 7.0, 5.4, 13.4, 22.8), 1: (6.6, 5.9, 13.0, 8.2, 4.5, 14.2, 22.6)}   # Loch y, z, z; Rand y, z, z, x
+    def oeffnung(s, x0, x1, rand):
+        y, a0, a1, yr, b0, b1, xr = OEFF[s]
+        if rand: y, a0, a1 = yr, b0, b1
+        return rx(hx+min(s*x0, s*x1), hx+max(s*x0, s*x1), -y, y, hz_+a0, hz_+a1, 2.5 if rand else 1.2)
+    for s in (1, -1): cut(hg, oeffnung(s, 20.9, 24.1, False), oeffnung(s, OEFF[s][6], 24.1, True))
     cut(hg, box(hx-9, hx+4, -1, 1, hz_+16.4, hz_+17.1), T_wedge(hx+3, hx+9, 0, hz_+16.4, hz_+17.1))
     part('P21_Helm_Gehaeuse', 'H', True, ('Gehaeuse mit Pfeil nach vorne', hg, BLACK))
-    def hst(s): return add(rx(hx+min(s*21.4, s*23), hx+max(s*21.4, s*23), -5.2, 5.2, hz_+7.0, hz_+11.8, 1.5),
-                           inter(rx(hx+min(s*22.8, s*24), hx+max(s*22.8, s*24), -7, 7, hz_+5.4, hz_+13.4, 2.5), rbox(hx-24, hx+24, -16, 16, hz_-12, hz_+17, 6)))
-    part('P22_Helm_Stopfen_TPU', 'H', True, ('Stopfen USB', hst(1), TPU))
-    part('D_Helm_Stopfen_zweites_Stueck', 'H', False, ('Stopfen Schalter', hst(-1), TPU))
+    def hst(s): return add(oeffnung(s, 21.4, 23, False), inter(oeffnung(s, OEFF[s][6], 24, True), rbox(hx-24, hx+24, -16, 16, hz_-12, hz_+17, 6)))
+    part('P22_Helm_Stopfen_Schalter_TPU', 'H', True, ('Stopfen Schalter', hst(-1), TPU))
+    part('P23_Helm_Stopfen_USB_TPU', 'H', True, ('Stopfen USB mit Zuglasche', add(hst(1), rx(hx+23, hx+27.5, -4, 4, hz_+8.6, hz_+10.4, .8)), TPU))
     part('E_LiPo_150mAh', 'H', False, ('LiPo', box(hx-15, hx+15, -10, 10, hz_+2.1, hz_+6.1), STEEL))
     part('E_XIAO_nRF52840_Sense_Helm', 'H', False, ('Platine', box(hx-0.1, hx+20.8, -8.9, 8.9, hz_+6.6, hz_+7.8), GREEN),
          ('USB-C', box(hx+13.6, hx+20.9, -4.5, 4.5, hz_+7.8, hz_+11), STEEL))
@@ -446,21 +453,21 @@ def make():
         lim.minimumValue, lim.maximumValue = math.radians(lo), math.radians(hi)
         return j
     J = af.JointDirections
-    joint('P06_Gabel', 'P02_Gehaeuse', 0, 0, 33, J.ZAxisJointDirection, -YAW_LIM, YAW_LIM, 'Schwenken')
+    joint('P06_Gabel', 'P02_Gehaeuse', 0, 0, 38, J.ZAxisJointDirection, -YAW_LIM, YAW_LIM, 'Schwenken')
     joint('P09_Lampenschelle', 'P06_Gabel', 0, 0, TILT_Z, J.YAxisJointDirection, -TILT_UP, TILT_DN, 'Neigen')
     return d
 
 # Drucklage: welche Modellrichtung nach unten aufs Druckbett zeigt
-DOWN = {'P01_Bodenplatte': '-z', 'P02_Gehaeuse': '+z', 'P05_Klemmscheibe': '+z', 'P07_Servokappe': '+y', 'P08_Servodichtung_TPU': '+y',
+DOWN = {'P01_Bodenplatte': '-z', 'P02_Gehaeuse': '+z', 'P05_Klemmscheibe': '+z', 'P07_Servokappe': '-y', 'P08_Servodichtung_TPU': '+y',
         'P09_Lampenschelle': '+x', 'P10_Stopfen_TPU': '+z', 'P11_Tasterkappe_TPU': '+z', 'P12_Fuss_Garmin': '+z', 'P13_Fuss_Wahoo': '+z', 'P14_Fuss_Hammerhead': '+z',
         'P15_Fuss_Lenker_oben': '+z', 'P16_Fuss_Lenker_unten': '+z', 'P17_Reduzierring_31_8': '+y', 'P18_Fuss_Vorbau': '+z', 'P19_Helm_Boden': '+z', 'P21_Helm_Gehaeuse': '+z',
-        'P22_Helm_Stopfen_TPU': '+x', 'T01_Wahoo_Passproben': '+z'}
+        'P22_Helm_Stopfen_Schalter_TPU': '-x', 'P23_Helm_Stopfen_USB_TPU': '-x', 'T01_Wahoo_Passproben': '+z'}
 
 def export(folder, step):
     """Schreibt alle P..- und T..-Teile als STL (mm, in Drucklage, z=0) und das Ganze als STEP."""
     import struct
     d = af.Design.cast(ac.Application.get().activeProduct); em = d.exportManager
-    f = {'-z': lambda p: p, '+z': lambda p: (p[0], -p[1], -p[2]), '+y': lambda p: (p[0], p[2], -p[1]),
+    f = {'-z': lambda p: p, '+z': lambda p: (p[0], -p[1], -p[2]), '+y': lambda p: (p[0], p[2], -p[1]), '-y': lambda p: (p[0], -p[2], p[1]),
          '+x': lambda p: (p[2], p[1], -p[0]), '-x': lambda p: (-p[2], p[1], p[0])}
     for o in d.rootComponent.occurrences:
         n = o.component.name

@@ -8,7 +8,7 @@ jobs:
     name: Tests und Nachrechnung
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Gemeinsame Dateien sind in helm und lampe gleich
         run: for f in blick.h imu.h funk.h; do cmp firmware/helm/$f firmware/lampe/$f; done
       - name: Tests des Rechenkerns
@@ -30,8 +30,8 @@ jobs:
     env:
       ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - uses: arduino/setup-arduino-cli@v2
       - name: Boardpaket holen

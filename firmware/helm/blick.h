@@ -240,7 +240,7 @@ inline Winkel zeigen(Winkel w, Geste g, uint32_t ms) {
   if (g == SCHUETTELN && teil < 6) w.schwenk += teil%2 ? -10 : 10;
   return { klemm(w.schwenk, -SCHWENK_MAX, SCHWENK_MAX), klemm(w.neig, NEIG_RUNTER, NEIG_HOCH) };
 }
-inline uint16_t servoUs(float grad, float vorz, float trimUs) {       // KST X08: 1000/1500/2000 us = -60/0/+60
+inline uint16_t servoUs(float grad, float vorz, float trimUs) {       // KST X08 Plus: 1000/1500/2000 us = -60/0/+60
   if (!isfinite(grad)) grad = 0;
   return (uint16_t)klemm(1500 + trimUs + vorz*grad*500/60, 950, 2050);
 }
