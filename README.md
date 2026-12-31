@@ -22,7 +22,7 @@ Eine Lupine Piko auf einem kleinen Zwei-Achsen-Gimbal am Lenker. Ein Sensor am H
 | Reaktion | 20° in rund 70 ms, 60° in rund 155 ms | simuliert |
 | Bereich | 60° links und rechts, 5° hoch, 25° runter | im Programm begrenzt |
 | Leuchtdauer | 1:15 h bei 20 W, 2:30 h bei 10 W, etwas weniger mit Servos | Angabe von Lupine |
-| Gewicht | 201 g mit Piko und Garmin-Fuss, ohne Akku | aus dem CAD |
+| Gewicht | 200 g mit Piko und Garmin-Fuss, ohne Akku | aus dem CAD |
 
 ## Halterungen
 
@@ -38,11 +38,17 @@ Eine Lupine Piko auf einem kleinen Zwei-Achsen-Gimbal am Lenker. Ein Sensor am H
 
 Alle Füsse werden mit vier Schrauben von unten befestigt. Das Gehäuse bleibt dabei zu.
 
+## Schaltplan
+
+![Schaltplan der Lampe](docs/schaltplan_lampe.svg)
+
+Die Nummern gehören zur Lötliste in der Bauanleitung. Der [Schaltplan des Helmsensors](docs/schaltplan_helm.svg) ist eine eigene Datei. Der Aufbau ist noch nicht getestet.
+
 ## Ordner
 
 | Ordner | Inhalt |
 |---|---|
-| [`docs`](docs) | Bauanleitung mit Einkaufsliste und Verdrahtung, Bilder, erste Skizze (veraltet) |
+| [`docs`](docs) | Bauanleitung mit Einkaufsliste und Lötliste, Schaltpläne, Bilder, erste Skizze (veraltet) |
 | [`stl`](stl) | 22 Druckteile und eine Passprobe, schon in Drucklage |
 | [`cad`](cad) | STEP-Modell und die Python-Skripte, die es in Fusion bauen und prüfen |
 | [`firmware/helm`](firmware/helm) | Programm für den Sensor am Helm |

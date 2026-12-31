@@ -10,7 +10,7 @@
 #define DIAGNOSE 1        // 1 = Werte ueber USB ausgeben (Werkbank), 0 = Fahrbetrieb
 
 // ---------- Pins ----------
-const uint8_t P_SCHWENK = D0, P_NEIG = D1;        // ueber Pegelwandler 74AHCT125 zu den Servos
+const uint8_t P_SCHWENK = D0, P_NEIG = D1;        // direkt an die Signaladern der Servos (KST X08: HIGH ab 3.3 V)
 const uint8_t P_AKKU = A5;                        // Akkuspannung ueber 100k/27k (8.4 V ergeben 1.79 V)
 const uint8_t P_TASTER = D6;                      // gegen GND
 // ---------- Beim Zusammenbau einstellen ----------

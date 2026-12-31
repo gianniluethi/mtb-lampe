@@ -201,9 +201,13 @@ def build():
     part('E_Lager_6705_2RS_Aussenring', 'B', False, ('Aussenring', orr, ALU))
     part('E_XIAO_nRF52840_Sense_Lampe', 'B', False, ('Platine', box(-41.5, -20.5, -8.9, 8.9, 11.1, 12.3), GREEN),
          ('USB-C', box(-41.6, -34.2, -4.5, 4.5, 12.3, 15.5), STEEL), ('Funkmodul', box(-33, -22.5, -5.5, 5.5, 12.3, 14.3), ALU))
-    part('E_Lochraster_Pegelwandler_5V', 'B', False, ('Platine', box(-41, -24, -9.5, 9.5, 18, 19.6), GREEN),
-         ('74AHCT125', box(-40.5, -25, -9, -4, 19.6, 23.5), BLACK), ('5V-Regler D24V5F5', box(-29.5, -26.5, -3.5, 9, 19.6, 27), BLUE),
-         ('Taster', box(-36, -30, -3, 3, 19.6, 26.8), STEEL))
+    leisten = add(box(-39.9, -22.1, 6.4, 8.9, 12.3, 18), box(-39.9, -22.1, -8.9, -6.4, 12.3, 18))   # 2 x 7-polig, tragen die Platine
+    wid = box(-39.7, -37.8, -4.5, 4.5, 19.6, 21.5)
+    for x in (-29.8, -27.7, -25.6): add(wid, box(x, x+1.9, -4.5, 4.5, 19.6, 21.5))
+    part('E_Lochraster_Taster', 'B', False, ('Platine', box(-39.9, -22.1, -9.5, 9.5, 18, 19.6), GREEN), ('Stiftleisten', leisten, BLACK),
+         ('Taster', box(-36, -30, -3, 3, 19.6, 26.8), STEEL), ('Widerstaende', wid, BLUE))
+    part('E_Regler_D24V5F5', 'B', False, ('Platine', box(-16.5, -3.5, 4.9, 6.4, 3.4, 13.6), GREEN), ('Drossel', box(-13, -8, 6.4, 7.9, 6, 11), DARK))
+    part('E_Elko_470uF_16V', 'B', False, ('Elko', cx(-16, -4, -9, 7.6, 4.0), BLUE))
     part('E_Silikon_Verguss', 'B', False, ('Servokabel', box(-26.1, -17.9, 16.6, 24, 12.3, 15.7), GREY), ('Akkukabel', cy(-22, -24, -16.6, 14, 2.5), GREY))
 
     # --- Wechselfuesse --------------------------------------------------------------
