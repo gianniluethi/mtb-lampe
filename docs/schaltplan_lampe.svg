@@ -55,7 +55,7 @@
 <text x="504" y="722" font-size="15.5" fill="#222" text-anchor="start" font-weight="700">XIAO nRF52840 Sense</text>
 <text x="510" y="505" font-size="14" fill="#222" text-anchor="start" font-weight="600">D0</text>
 <text x="510" y="535" font-size="14" fill="#222" text-anchor="start" font-weight="600">D1</text>
-<text x="510" y="565" font-size="14" fill="#a0a4aa" text-anchor="start" font-weight="600">D2</text>
+<text x="510" y="565" font-size="14" fill="#222" text-anchor="start" font-weight="600">D2</text>
 <text x="510" y="595" font-size="14" fill="#a0a4aa" text-anchor="start" font-weight="600">D3</text>
 <text x="510" y="625" font-size="14" fill="#a0a4aa" text-anchor="start" font-weight="600">D4</text>
 <text x="510" y="655" font-size="14" fill="#222" text-anchor="start" font-weight="600">D5</text>
@@ -68,47 +68,59 @@
 <text x="660" y="655" font-size="14" fill="#a0a4aa" text-anchor="end" font-weight="600">D8</text>
 <text x="660" y="685" font-size="14" fill="#a0a4aa" text-anchor="end" font-weight="600">D7</text>
 <polyline points="50,380 50,740" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="50,440 104,440" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="50,560 104,560" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="50" cy="440" r="5" fill="#c8372d"/>
-<circle cx="50" cy="560" r="5" fill="#c8372d"/>
+<polyline points="50,412 130,412" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="50" cy="412" r="5" fill="#c8372d"/>
 <circle cx="50" cy="380" r="5" fill="#c8372d"/>
-<polyline points="264,450 470,450 470,500 500,500" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="264,570 440,570 440,530 500,530" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="104" y="420" width="160" height="60" rx="7" fill="#f6f7f8" stroke="#444" stroke-width="1.8"/>
-<text x="184" y="447" font-size="16" fill="#222" text-anchor="middle" font-weight="600">Servo Schwenken</text>
-<text x="184" y="466" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 Plus V6</text>
-<polyline points="184,480 184,514" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="171,514 197,514" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="176,520 192,520" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="181,526 187,526" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="110" y="414" font-size="12.5" fill="#c8372d" text-anchor="start" font-weight="400">rot</text>
-<text x="268" y="440" font-size="12.5" fill="#d9730d" text-anchor="start" font-weight="400">orange</text>
-<text x="202" y="502" font-size="12.5" fill="#7a4a21" text-anchor="start" font-weight="400">braun</text>
-<rect x="104" y="540" width="160" height="60" rx="7" fill="#f6f7f8" stroke="#444" stroke-width="1.8"/>
-<text x="184" y="567" font-size="16" fill="#222" text-anchor="middle" font-weight="600">Servo Neigen</text>
-<text x="184" y="586" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 Plus V6</text>
-<polyline points="184,600 184,634" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="171,634 197,634" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="176,640 192,640" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="181,646 187,646" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="110" y="534" font-size="12.5" fill="#c8372d" text-anchor="start" font-weight="400">rot</text>
-<text x="268" y="560" font-size="12.5" fill="#d9730d" text-anchor="start" font-weight="400">orange</text>
-<text x="202" y="622" font-size="12.5" fill="#7a4a21" text-anchor="start" font-weight="400">braun</text>
-<polyline points="375,450 375,528" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="366" y="466" width="18" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
-<text x="391" y="493" font-size="14" fill="#222" text-anchor="start" font-weight="400">10 kΩ</text>
-<polyline points="362,528 388,528" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="367,534 383,534" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="372,540 378,540" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="375" cy="450" r="5" fill="#d9730d"/>
-<polyline points="375,570 375,648" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="366" y="586" width="18" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
-<text x="391" y="613" font-size="14" fill="#222" text-anchor="start" font-weight="400">10 kΩ</text>
-<polyline points="362,648 388,648" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="367,654 383,654" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="372,660 378,660" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="375" cy="570" r="5" fill="#d9730d"/>
+<rect x="130" y="396" width="150" height="60" rx="7" fill="#fff3d6" stroke="#444" stroke-width="1.8"/>
+<text x="205" y="420" font-size="14.5" fill="#222" text-anchor="middle" font-weight="600">Servoschalter</text>
+<text x="205" y="441" font-size="12.5" fill="#555" text-anchor="middle" font-weight="400">Pololu 2810</text>
+<text x="126" y="405" font-size="11.5" fill="#444" text-anchor="end" font-weight="400">VIN</text>
+<text x="126" y="452" font-size="11.5" fill="#444" text-anchor="end" font-weight="400">VOUT</text>
+<polyline points="130,438 84,438 84,629 130,629" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="84,517 130,517" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="84" cy="517" r="5" fill="#c8372d"/>
+<polyline points="280,442 322,442" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="309,442 335,442" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="314,448 330,448" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="319,454 325,454" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="280,412 470,412 470,560 500,560" fill="none" stroke="#2f6fc4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="286" y="405" font-size="12" fill="#2f6fc4" text-anchor="start" font-weight="600">ON</text>
+<polyline points="280,517 440,517 440,500 500,500" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="280,629 455,629 455,530 500,530" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="130" y="492" width="150" height="50" rx="7" fill="#f6f7f8" stroke="#444" stroke-width="1.8"/>
+<text x="205" y="514" font-size="16" fill="#222" text-anchor="middle" font-weight="600">Servo Schwenken</text>
+<text x="205" y="533" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 Plus V6</text>
+<polyline points="205,542 205,570" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="192,570 218,570" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="197,576 213,576" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="202,582 208,582" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="134" y="487" font-size="12.5" fill="#c8372d" text-anchor="start" font-weight="400">rot</text>
+<text x="284" y="511" font-size="12.5" fill="#d9730d" text-anchor="start" font-weight="400">orange</text>
+<text x="224" y="562" font-size="12.5" fill="#7a4a21" text-anchor="start" font-weight="400">braun</text>
+<rect x="130" y="604" width="150" height="50" rx="7" fill="#f6f7f8" stroke="#444" stroke-width="1.8"/>
+<text x="205" y="626" font-size="16" fill="#222" text-anchor="middle" font-weight="600">Servo Neigen</text>
+<text x="205" y="645" font-size="13" fill="#555" text-anchor="middle" font-weight="400">KST X08 Plus V6</text>
+<polyline points="205,654 205,682" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="192,682 218,682" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="197,688 213,688" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="202,694 208,694" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="134" y="599" font-size="12.5" fill="#c8372d" text-anchor="start" font-weight="400">rot</text>
+<text x="284" y="623" font-size="12.5" fill="#d9730d" text-anchor="start" font-weight="400">orange</text>
+<text x="224" y="674" font-size="12.5" fill="#7a4a21" text-anchor="start" font-weight="400">braun</text>
+<polyline points="385,517 385,579" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="376" y="529" width="18" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="401" y="556" font-size="14" fill="#222" text-anchor="start" font-weight="400">10 kΩ</text>
+<polyline points="372,579 398,579" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="377,585 393,585" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="382,591 388,591" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="385" cy="517" r="5" fill="#d9730d"/>
+<polyline points="385,629 385,691" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="376" y="641" width="18" height="44" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="401" y="668" font-size="14" fill="#222" text-anchor="start" font-weight="400">10 kΩ</text>
+<polyline points="372,691 398,691" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="377,697 393,697" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="382,703 388,703" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="385" cy="629" r="5" fill="#d9730d"/>
 <polyline points="50,740 110,740" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="150,740 470,740 470,650 500,650" fill="none" stroke="#2f6fc4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="108" y="731" width="44" height="18" fill="#fff" stroke="#222" stroke-width="2"/>
@@ -162,18 +174,18 @@
 <text x="806" y="772" font-size="14" fill="#222" text-anchor="start" font-weight="400">wie der Computer.</text>
 <circle cx="800" cy="404" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
 <text x="800" y="408.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">3</text>
-<circle cx="77" cy="440" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
-<text x="77" y="444.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">4</text>
-<circle cx="184" cy="496" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
-<text x="184" y="500.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">5</text>
-<circle cx="328" cy="450" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
-<text x="328" y="454.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">6</text>
-<circle cx="77" cy="560" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
-<text x="77" y="564.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">7</text>
-<circle cx="184" cy="616" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
-<text x="184" y="620.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">8</text>
-<circle cx="328" cy="570" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
-<text x="328" y="574.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">9</text>
+<circle cx="107" cy="517" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="107" y="521.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">4</text>
+<circle cx="205" cy="555" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="205" y="559.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">5</text>
+<circle cx="348" cy="517" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="348" y="521.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">6</text>
+<circle cx="107" cy="629" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="107" y="633.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">7</text>
+<circle cx="205" cy="667" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="205" y="671.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">8</text>
+<circle cx="348" cy="629" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="348" y="633.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">9</text>
 <circle cx="80" cy="740" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
 <text x="80" y="744.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">10</text>
 <circle cx="395" cy="740" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
@@ -188,10 +200,16 @@
 <text x="965" y="594.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">15</text>
 <circle cx="697" cy="530" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
 <text x="697" y="534.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">16</text>
+<circle cx="72" cy="412" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="72" y="416.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">17</text>
+<circle cx="301" cy="442" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="301" y="446.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">18</text>
+<circle cx="400" cy="412" r="11" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="400" y="416.5" font-size="12.5" fill="#222" text-anchor="middle" font-weight="700">19</text>
 <polyline points="30,853 62,853" fill="none" stroke="#c8372d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="70" y="858" font-size="14" fill="#222" text-anchor="start" font-weight="400">Akku-Plus</text>
 <polyline points="170,853 202,853" fill="none" stroke="#2f6fc4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="210" y="858" font-size="14" fill="#222" text-anchor="start" font-weight="400">5 V und Messleitungen</text>
+<text x="210" y="858" font-size="14" fill="#222" text-anchor="start" font-weight="400">5 V, Mess- und Schaltleitung</text>
 <polyline points="385,853 417,853" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="425" y="858" font-size="14" fill="#222" text-anchor="start" font-weight="400">Servosignal</text>
 <polyline points="532,846 558,846" fill="none" stroke="#222" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>

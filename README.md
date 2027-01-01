@@ -29,11 +29,13 @@ Grundregel: Ist etwas unklar, zeigt die Lampe geradeaus und leicht nach unten. D
 | Kopfrichtung unmöglich weit hinten | nach 2 s geradeaus, bis neu kalibriert |
 | Akku leer oder Messleitung unterbrochen | geradeaus |
 | Taster klemmt oder ist nass | keine Kalibrierung während der Fahrt |
+| Bike steht, Lagesensor defekt | bleibt an, weil unklar ist, ob es fährt |
 
 Der Ausfalltest lässt die echten Programme am PC gegen einen nachgebildeten XIAO laufen und spielt diese Störungen ein. Auf echter Hardware ist das noch nicht geprüft.
 
 ## Zuletzt verbessert
 
+- **Abschaltung:** Stehen Bike und Helm 30 Minuten still, trennt ein kleiner Schalter (Pololu 2810) die Servos vom Akku. Ein Druck auf den Taster weckt die Lampe. Ein voller 3,5-Ah-Akku hält so gerechnet rund 11 Wochen statt 3 Tage. Im STEP-Modell und auf den Bildern fehlt der Schalter noch.
 - **Stärkere Servos:** KST X08 Plus statt X08. Der alte hält bei einem Schlag von 40 g nur das 0,7-Fache der nötigen Kraft, der neue das 1,4-Fache.
 - **Ausgewogen:** Drei Stahlstifte in der Gabel gleichen das Gewicht des Neigeservos aus.
 - **Ruhiger beim Rütteln:** Das Programm mittelt die Schwerkraft, statt jeder Messung zu glauben. In der simulierten Abfahrt mit 40-g-Schlägen weicht die Richtung höchstens 4,3° ab statt 8,2°.
@@ -114,7 +116,7 @@ Das bringt am meisten, in dieser Reihenfolge:
 1. Piko und Servohorn nachmessen und die Probeteile drucken.
 2. Mit Lupine klären, ob der Abzweig im Kabel erlaubt ist. Sonst bekommt der Gimbal einen eigenen Akku.
 3. Die Elektronik auf der Werkbank aufbauen und Strom, Spannungseinbruch und Servosignal messen. Das Signal hat mit 3,3 V keine Reserve, ein Pegelwandler auf 5 V wäre sicherer.
-4. Einen Schalter oder eine Abschaltung einbauen. Heute leert die Elektronik den Akku in rund drei Tagen, wenn er angesteckt bleibt.
+4. Den Ruhestrom nach dem Abschalten messen. Gerechnet sind 1,9 mA, angenommen ist dabei der XIAO.
 5. Wassertest mit leerem Gehäuse, dann Testfahrt bei Tag.
 6. Die Masse für Wahoo und Hammerhead an echten Halterungen prüfen.
 

@@ -14,6 +14,9 @@ using std::isfinite;
 #define HIGH 1
 #define LOW 0
 #define OUTPUT 1
+#define INPUT 0
+#define PIN_WIRE1_SDA 17
+#define PIN_WIRE1_SCL 16
 #define INPUT_PULLUP 2
 #define PIN_LSM6DS3TR_C_POWER 15
 #define PIN_VBAT 32
@@ -24,11 +27,12 @@ using std::isfinite;
 #define WDT_RR_RR_Reload 0x6E524635UL
 #define taskENTER_CRITICAL()
 #define taskEXIT_CRITICAL()
-static const uint8_t D0 = 0, D1 = 1, D6 = 6, A5 = 5;
+static const uint8_t D0 = 0, D1 = 1, D2 = 2, D6 = 6, A5 = 5;
 enum eAnalogReference { AR_INTERNAL_3_0 };
 
 namespace sim {
 struct Neustart {};                                // der Watchdog hat ausgeloest
+struct Geweckt {};                                // das Programm hat sich selbst neu gestartet (Taster nach dem Abschalten)
 struct Haengt {};                                  // Programm steht fuer immer, niemand startet neu
 struct Quat { double w, x, y, z; };
 inline Quat mal(Quat a, Quat b) { return { a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z, a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y, a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x, a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w }; }
@@ -47,6 +51,7 @@ static double ruettelnG = 0, bias = 1.2;           // Grad/s Nullpunktfehler um 
 static int vorne = 1; static std::function<Quat(double)> wahr = [](double) { return Quat{1,0,0,0}; };
 static int tasterPin = HIGH; static std::function<uint32_t(uint32_t)> adc = [](uint32_t) { return 0u; };
 static uint16_t puls[2] = { 0, 0 };
+static bool servoStrom = false;                   // D2: Schalter zwischen Akku und Servos
 // ---------- Watchdog ----------
 static bool wdt = false; static uint32_t wdtCrv = 0, wdtAn = 0; static uint64_t gefuettert[8];
 // ---------- Sensor ----------
@@ -97,7 +102,8 @@ inline uint32_t micros() { return (uint32_t)(sim::us + (uint64_t)sim::uhrStart*1
 inline uint32_t millis() { return (uint32_t)(sim::us/1000 + sim::uhrStart); }
 inline void delay(uint32_t ms) { sim::weiter((uint64_t)ms*1000); }
 inline void pinMode(uint32_t, uint32_t) {}
-inline void digitalWrite(uint32_t p, uint32_t v) { if (p == PIN_LSM6DS3TR_C_POWER) { sim::strom = v; if (!v) { memset(sim::reg, 0, sizeof sim::reg); sim::neueDaten = false; } } }
+inline void NVIC_SystemReset() { throw sim::Geweckt{}; }
+inline void digitalWrite(uint32_t p, uint32_t v) { if (p == D2) sim::servoStrom = v; if (p == PIN_LSM6DS3TR_C_POWER) { sim::strom = v; if (!v) { memset(sim::reg, 0, sizeof sim::reg); sim::neueDaten = false; } } }
 inline int digitalRead(uint32_t p) { return p == D6 ? sim::tasterPin : HIGH; }
 inline void analogReference(eAnalogReference) {}
 inline void analogReadResolution(int) {}
@@ -105,14 +111,14 @@ inline uint32_t analogRead(uint32_t p) { return sim::adc(p); }
 
 struct SimSerial { void begin(uint32_t) {} template<class T> void print(T) {} void print(double, int) {} template<class T> void println(T) {} void println(double, int) {} };
 static SimSerial Serial;
-struct SimPwm { bool addPin(uint8_t) { return true; } void begin() {} void setMaxValue(uint16_t) {} void setClockDiv(uint8_t) {}
+struct SimPwm { bool addPin(uint8_t) { return true; } bool removePin(uint8_t p) { sim::puls[p] = 0; return true; } void begin() {} void stop() {} void setMaxValue(uint16_t) {} void setClockDiv(uint8_t) {}
   std::function<void()> geschrieben; bool writePin(uint8_t p, uint16_t v) { sim::puls[p] = v; if (geschrieben) geschrieben(); return true; } };
 static SimPwm HwPWM0;
 struct SimScheduler { bool startLoop(void (*f)()) { sim::aufgabe = f; return true; } };
 static SimScheduler Scheduler;
 
 struct SimWire { uint8_t b[8], n = 0, zeiger = 0, aus[16]; int na = 0, i = 0;
-  void begin() {} void setClock(uint32_t) {} void beginTransmission(uint8_t) { n = 0; }
+  void begin() {} void end() {} void setClock(uint32_t) {} void beginTransmission(uint8_t) { n = 0; }
   size_t write(uint8_t v) { if (n < 8) b[n++] = v; return 1; }
   uint8_t endTransmission(bool = true) { if (sim::busHaengt) sim::fuerImmer(); sim::weiter(80); if (sim::sensorWeg || !sim::strom) return 2;
     zeiger = b[0]; if (n > 1) sim::reg[zeiger] = sim::schreibenDefekt && zeiger == 0x11 ? 0x50 : b[1];   // Defekt: falscher Messbereich
@@ -136,10 +142,10 @@ struct BLEClientService { BLEUuid uuid; BLEClientService(BLEUuid u) : uuid(u) {}
 namespace sim { namespace funk {
   const int EIGENER = 1, FREMDER = 2;
   static bool eigenerDa = true, fremderRuft = false, abo = false, stumm = false, connectFehler = false;   // stumm: verbunden, aber keine Daten
-  static bool sucht = false, pausiert = false; static int wirdVerbunden = 0, verbunden = 0; static uint64_t seit = 0, naechstes = 0;
+  static bool sucht = false, pausiert = false; static int wirdVerbunden = 0, verbunden = 0; static uint64_t seit = 0, naechstes = 0; static bool neuSuchen = true;
   static void (*onScan)(ble_gap_evt_adv_report_t*) = nullptr; static void (*onVerb)(uint16_t) = nullptr; static BLEClientCharacteristic::cb onDaten = nullptr;
   static std::function<int(uint8_t*)> paket;       // fuellt den Puffer, gibt die Laenge zurueck
-  inline void trennen() { verbunden = 0; abo = false; sucht = true; pausiert = false; }
+  inline void trennen() { verbunden = 0; abo = false; sucht = neuSuchen; pausiert = false; }
   inline void pumpe() {                            // nur Lampe
     static uint64_t dran = 0; if (us < dran) return; dran = us + 1000;
     if (verbunden) { if (eigenerDa) seit = us; else if (us - seit > 4000000) { trennen(); return; }
@@ -157,7 +163,7 @@ struct SimAdv { bool laeuft = false; bool addFlags(uint8_t) { return true; } boo
 struct SimPer { bool setConnInterval(uint16_t, uint16_t) { return true; } };
 struct SimCen { bool setConnInterval(uint16_t, uint16_t) { return true; } void setConnectCallback(void (*f)(uint16_t)) { sim::funk::onVerb = f; } uint8_t connected() { return sim::funk::verbunden != 0; }
   bool connect(const ble_gap_evt_adv_report_t* r) { if (sim::funk::connectFehler) return false; sim::funk::wirdVerbunden = r->wer; sim::funk::sucht = false; sim::funk::seit = sim::us; return true; } };
-struct SimSca { void setRxCallback(void (*f)(ble_gap_evt_adv_report_t*)) { sim::funk::onScan = f; } void filterUuid(BLEUuid) {} void restartOnDisconnect(bool) {} void setInterval(uint16_t, uint16_t) {}
+struct SimSca { void setRxCallback(void (*f)(ble_gap_evt_adv_report_t*)) { sim::funk::onScan = f; } void filterUuid(BLEUuid) {} void restartOnDisconnect(bool b) { sim::funk::neuSuchen = b; } void setInterval(uint16_t, uint16_t) {}
   bool start(uint16_t = 0) { if (sim::funk::wirdVerbunden || sim::funk::sucht) return false; sim::funk::sucht = true; sim::funk::pausiert = false; return true; }
   bool stop() { sim::funk::sucht = false; return true; } bool resume() { sim::funk::pausiert = false; return sim::funk::sucht; } };
 struct SimBf { SimAdv Advertising; SimPer Periph; SimCen Central; SimSca Scanner; bool istVerbunden = true;
@@ -175,7 +181,7 @@ static int faelle = 0, fehler = 0; static bool gut = true;
 inline void fall(const char* name, std::function<void()> f) {
   fflush(stdout); faelle++; pid_t p = fork();
   if (!p) { alarm(20); int e = 0;                 // Zeitgrenze, falls sich ein Fall aufhaengt
-    try { f(); } catch (Neustart&) { SOLL(false, "unerwarteter Neustart nach %.1f s", sek()); } catch (Haengt&) { SOLL(false, "Programm haengt fuer immer"); }
+    try { f(); } catch (Neustart&) { SOLL(false, "unerwarteter Neustart nach %.1f s", sek()); } catch (Geweckt&) { SOLL(false, "unerwartet aufgewacht nach %.1f s", sek()); } catch (Haengt&) { SOLL(false, "Programm haengt fuer immer"); }
     e = gut ? 0 : 1; fflush(stdout); _exit(e); }
   int s = 0; waitpid(p, &s, 0); bool ok = WIFEXITED(s) && WEXITSTATUS(s) == 0; if (!ok) fehler++;
   printf("%s  %s\n", ok ? "ok    " : "FEHLER", name);

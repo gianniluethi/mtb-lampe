@@ -76,7 +76,7 @@ def check(g):
     a = g['TILT_Z']
     innen('Servokappe', b(-30, 30, 10, 70, 10, 110), [K['P06_Gabel'], K['P07_Servokappe'], K['P08_Servodichtung_TPU'], b(-4.2, 4.2, 44, 47.6, a-25, a-20.9), cy(0, 27.3, 28.5, a, 4.2)])
     innen('Helmsensor', b(-200, -100, -40, 40, 80, 150), [K['P19_Helm_Boden'], K['P20_Helm_Dichtung_TPU'], K['P21_Helm_Gehaeuse'], K['P22_Helm_Stopfen_Schalter_TPU'], K['P23_Helm_Stopfen_USB_TPU']])
-    m = {'E_Servo_Schwenken_KST_X08_Plus': 9, 'E_Servo_Neigen_KST_X08_Plus': 9, 'E_XIAO_nRF52840_Sense_Lampe': 3, 'E_Lochraster_Taster': 3, 'E_Regler_D24V5F5': 0.6, 'E_Elko_470uF_16V': 1.2,
+    m = {'E_Servo_Schwenken_KST_X08_Plus': 9, 'E_Servo_Neigen_KST_X08_Plus': 9, 'E_XIAO_nRF52840_Sense_Lampe': 3, 'E_Lochraster_Taster': 3, 'E_Regler_D24V5F5': 0.6, 'E_Elko_470uF_16V': 1.2, 'E_Servoschalter_Pololu_2810': 0.6,
          'E_Lager_6705_2RS_Aussenring': 4, 'E_Lager_6705_2RS_Innenring': 4, 'E_Lager_623_2RS': 1.6, 'E_Ausgleichsstifte_5x18': 8.3, 'E_Klemmschraube_M3x30': 2, 'E_Lupine_Piko_Platzhalter': 55}
     d = af.Design.cast(ac.Application.get().activeProduct)
     def com(sel):
@@ -115,8 +115,9 @@ def check(g):
     weg('3 Haltering von oben', ['P04_Haltering'], ['P02_Gehaeuse']+lag, auf)
     weg('4 Gabel von oben', ['P06_Gabel'], ['P02_Gehaeuse', 'P04_Haltering']+lag+ho, auf)
     weg('5 Schwenkservo von unten', ['E_Servo_Schwenken_KST_X08_Plus'], ['P02_Gehaeuse', 'P05_Klemmscheibe'], ab)
+    weg('5b Servoschalter von unten', ['E_Servoschalter_Pololu_2810'], ['P02_Gehaeuse', 'E_Servo_Schwenken_KST_X08_Plus'], ab)
     weg('6 Boden mit Elektronik von unten', ['P01_Bodenplatte', 'P03_Bodendichtung_TPU', 'E_XIAO_nRF52840_Sense_Lampe', 'E_Lochraster_Taster', 'E_Regler_D24V5F5', 'E_Elko_470uF_16V'],
-        ['P02_Gehaeuse', 'P11_Tasterkappe_TPU', 'E_Servo_Schwenken_KST_X08_Plus'], ab)
+        ['P02_Gehaeuse', 'P11_Tasterkappe_TPU', 'E_Servo_Schwenken_KST_X08_Plus', 'E_Servoschalter_Pololu_2810'], ab)
     weg('7 Schelle mit Horn von vorne', ['P09_Lampenschelle', 'E_Servohorn_Neigen'], ['P06_Gabel', 'E_Lager_623_2RS'], vor)
     weg('8 Neigeservo von aussen', ['E_Servo_Neigen_KST_X08_Plus'], ['P06_Gabel', 'P09_Lampenschelle'], li)
     weg('9 Servokappe von aussen', ['P07_Servokappe', 'P08_Servodichtung_TPU'], ['P06_Gabel', 'E_Servo_Neigen_KST_X08_Plus'], li)

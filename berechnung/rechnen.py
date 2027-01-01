@@ -94,7 +94,16 @@ for p in (20, 10, 6):
     a, b = wh/p, wh/(p+P_GIMBAL)
     zeile('Leuchtdauer bei %d W, ohne / mit Servos' % p, '%d:%02d / %d:%02d' % (a, a % 1*60, b, b % 1*60), 'h')
     a, b = 50/p, 50/(p+P_GIMBAL); zeile('  mit dem 6.9-Ah-Akku', '%d:%02d / %d:%02d' % (a, a % 1*60, b, b % 1*60), 'h')
-zeile('Stehen gelassen, Akku leer nach rund', '%.0f' % (AKKU_AH/.05), 'h', None, '[A] 50 mA Ruhestrom')
+
+titel('Abschaltung: 30 min Stillstand, dann trennt Pololu 2810 die Servos')
+AUS_H, I_STEHT = .5, .050                                            # Stillstand bis zum Abschalten; [A] A, Servos halten ohne Last, Funk sucht
+I_AUS = .002*5/7.2/.85+.0002+7.2/127e3                               # [A] XIAO wartet auf den Taster 2 mA an 5 V; [D] Regler 0.2 mA; Spannungsteiler
+R_SCHALTER, I_SCHALTER = .026, 3.0                                   # [D] Ohm, hoechster Wert der Pololu-Tabelle; A dauernd bei 55 Grad
+zeile('Ruhestrom abgeschaltet', f2(I_AUS*1e3), 'mA', None, 'davon XIAO %.2f mA [A], nicht gemessen' % (.002*5/7.2/.85*1e3))
+for n, ah in (('3.5 Ah', 3.5), ('6.9 Ah', 6.9)):
+    zeile('Voller Akku %s, leer ohne / mit Abschaltung nach' % n, '%.0f / %.0f' % (ah/I_STEHT/24, (ah-I_STEHT*AUS_H)/I_AUS/24), 'Tagen', (ah-I_STEHT*AUS_H)/I_AUS/24 > 30)
+zeile('Schalter: beide Servos blockiert', f2(2*i84), 'A', 2*i84 < I_SCHALTER*.75, 'erlaubt %.1f A dauernd' % I_SCHALTER)
+zeile('Schalter: Spannungsverlust dabei', f2(2*i84*R_SCHALTER), 'V', 2*i84*R_SCHALTER < .1)
 
 titel('Eigener Akku nur fuer den Gimbal: mindestens %.0f h Trail' % FAHRT_H)
 nutz = BIS_63*KALT*ALT

@@ -128,6 +128,15 @@ int main() {
     lauf(3, 0, .01f); bool still = l.steht(); lauf(2, 40, .01f); bool lenkt = l.steht(); lauf(2, 0, .01f); bool wieder = l.steht(); lauf(2, 0, .5f); bool holpert = l.steht(); l.neustart();
     PRUEF(still && !lenkt && wieder && !holpert && !l.steht(), "Bike steht: erkannt, beim Lenken, Holpern und nach Sensorausfall nicht"); }
 
+  { const float dt = 1/208.f; auto bis = [&](std::function<bool(float, Abschaltung&)> f) { Abschaltung A; for (int i = 0; i < 208*4000; i++) if (f(i*dt, A)) return i*dt; return -1.f; };
+    Q o = euler(0,0,0); float s = AUS_NACH_S;
+    float t1 = bis([&](float, Abschaltung& A) { return A.neu(true, false, o, dt); }), t2 = bis([&](float t, Abschaltung& A) { return A.neu(fabsf(t - 600) > .1f, false, o, dt); });
+    PRUEF(fabsf(t1 - s) < 2 && fabsf(t2 - s - 600) < 3, "Abschaltung: nach %.0f s Stillstand, nach einer Bewegung bei 600 s erst nach %.0f s", t1, t2);
+    float t3 = bis([&](float t, Abschaltung& A) { return A.neu(true, true, euler(t*.05f, 0, 0), dt); }), t4 = bis([&](float t, Abschaltung& A) { return A.neu(true, true, euler(fmodf(t, 60) < 30 ? 0 : 20, 0, 0), dt); });
+    PRUEF(fabsf(t3 - s) < 2 && t4 < 0, "Abschaltung: langsames Wandern des Helms zaehlt nicht als Bewegung, ein Blick alle 30 s schon");
+    float t5 = bis([&](float t, Abschaltung& A) { if (fabsf(t - 1000) < .01f) A.wach(); return A.neu(true, false, o, dt); });
+    PRUEF(fabsf(t5 - s - 1000) < 2, "Abschaltung: ein Tastendruck beginnt die Zeit neu"); }
+
   puts("-- Fahrsituationen, die frueher Fehler ausloesten");
   { const float dt = 1/208.f; auto n = [] { return r()*.1f*RAD; };
     auto lauf = [&](Lage& l, float s, float gz) { for (int i = 0; i < 208*s; i++) l.neu({n(), n(), gz*RAD + n()}, {0,0,1}, dt); };

@@ -13,6 +13,7 @@
 const uint8_t P_SCHWENK = D0, P_NEIG = D1;        // direkt an die Signaladern der Servos (KST X08 Plus: HIGH ab 3.3 V)
 const uint8_t P_AKKU = A5;                        // Akkuspannung ueber 100k/27k (8.4 V ergeben 1.79 V)
 const uint8_t P_TASTER = D6;                      // gegen GND
+const uint8_t P_SERVO = D2;                       // Servoschalter (Pololu 2810), HIGH = Servos haben Strom. Ohne Signal sind sie aus
 // ---------- Beim Zusammenbau einstellen ----------
 const float SCHWENK_VORZ = +1, NEIG_VORZ = +1;    // -1, falls eine Achse verkehrt herum laeuft
 const float SCHWENK_TRIM = 0, NEIG_TRIM = 0;      // Mikrosekunden, bis die Lampe genau geradeaus zeigt
@@ -36,6 +37,8 @@ volatile uint32_t tFunk = 0;
 blick::Geste geste = blick::KEINE;
 blick::Taster knopf;
 bool sensorOk = false;
+blick::Abschaltung abschaltung;
+bool aus = false;                                 // true = abgeschaltet, wartet nur noch auf den Taster
 
 void onPaket(BLEClientCharacteristic*, uint8_t* d, uint16_t n) {
   blick::Paket p;
@@ -59,6 +62,7 @@ void servos(blick::Winkel w) {
 float akkuMessen() { return analogRead(P_AKKU)*3.0f/4096*127/27; }
 
 void setup() {
+  pinMode(P_SERVO, OUTPUT); digitalWrite(P_SERVO, HIGH);
   HwPWM0.addPin(P_SCHWENK); HwPWM0.addPin(P_NEIG);
   HwPWM0.begin(); HwPWM0.setClockDiv(PWM_PRESCALER_PRESCALER_DIV_16); HwPWM0.setMaxValue(3003);   // 333 Hz, 1 Schritt = 1 us
   servos(regler.ist);                              // zuerst geradeaus, erst danach alles, was haengen kann
@@ -99,8 +103,34 @@ void funkWache() {
   else { sd_ble_gap_connect_cancel(); Bluefruit.Scanner.stop(); Bluefruit.Scanner.start(0); }
 }
 
+// Niemand faehrt: Servos, Lagesensor und Funk aus. Der Rechner bleibt an und schlaeft zwischen den Abfragen des Tasters.
+// Der tiefste Schlafzustand (System OFF) waere sparsamer, aber ob er mit Strom am 5-V-Anschluss haelt, ist nicht geklaert.
+void ausschalten() {
+#if DIAGNOSE
+  Serial.println("Abgeschaltet, Taster druecken");
+#endif
+  aus = true;
+  HwPWM0.removePin(P_SCHWENK); HwPWM0.removePin(P_NEIG); HwPWM0.stop();      // Signaladern auf 0 V, sonst fliesst darueber Strom in die Servos
+  digitalWrite(P_SERVO, LOW);
+  Wire1.end(); digitalWrite(PIN_LSM6DS3TR_C_POWER, LOW);
+  pinMode(PIN_WIRE1_SDA, INPUT); pinMode(PIN_WIRE1_SCL, INPUT);              // ohne Pullup, sonst fliesst darueber Strom in den Sensor
+  Bluefruit.Scanner.restartOnDisconnect(false);
+  if (Bluefruit.Central.connected()) Bluefruit.disconnect(verbindung);
+  sd_ble_gap_connect_cancel(); Bluefruit.Scanner.stop();
+}
+void schlafen() {                                  // Taster 50 bis 100 ms gedrueckt: ganz neu starten, dann ist alles in bekanntem Zustand
+  static bool los = false; static uint8_t n = 0;   // los: Der Taster war seit dem Abschalten einmal offen. Ein klemmender weckt nicht
+  bool unten = digitalRead(P_TASTER) == LOW;
+  if (!unten) los = true;
+  n = unten && los ? n + 1 : 0;
+  if (n >= 2) NVIC_SystemReset();
+  if (Bluefruit.Central.connected()) Bluefruit.disconnect(verbindung);       // falls beim Abschalten gerade eine Verbindung entstand
+  delay(50);
+}
+
 void taster() {                                    // kurz = folgen / fest geradeaus, 1 s halten = geradeaus kalibrieren
   blick::Taster::Druck d = knopf.neu(digitalRead(P_TASTER) == LOW, millis());
+  if (d == blick::Taster::KURZ || d == blick::Taster::LANG) abschaltung.wach();
   if (d == blick::Taster::KURZ) folgen = !folgen;
   if (d == blick::Taster::LANG) {                  // nur kalibrieren, wenn alles stimmt; sonst schuetteln und alles lassen, wie es ist
     bool gut = sensorOk && akkuOk && signalAlter() < 200 && lage.gelernt && paket.gelernt && lage.steht();
@@ -111,6 +141,7 @@ void taster() {                                    // kurz = folgen / fest gerad
 
 void loop() {
   imu::fuettern();
+  if (aus) { schlafen(); return; }
   taster();
   funkWache();
   blick::V3 g, a; float dt;
@@ -134,6 +165,7 @@ void loop() {
   uint32_t alter = signalAlter();
   if (blickR.kalibriert && alter < blick::FUNK_HALTEN_MS) kopf = blickR.rechnen(helm, lage.q, dt);
   servos(regler.neu(kopf, alter, blickR.kalibriert && folgen && akkuOk, dt));
+  if (abschaltung.neu(lage.steht(), alter < 1000, helm, dt)) { ausschalten(); return; }
 
   if (millis() - tAkku > 50) {
     tAkku = millis();

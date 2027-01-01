@@ -17,6 +17,8 @@ static void welt() {
     memcpy(b, &p, sizeof p); return (int)sizeof p; };
 }
 static void lauf(double s) { uint64_t e = us + (uint64_t)(s*1e6); while (us < e) { loop(); weiter(20); } }
+static bool an() { return servoStrom && puls[0] && puls[1]; }
+static bool ausgeschaltet() { return !servoStrom && !puls[0] && !puls[1] && !strom && !funk::sucht && !funk::verbunden; }   // strom: Lagesensor
 static void druck(double s) { tasterPin = LOW; lauf(s); tasterPin = HIGH; lauf(.1); }
 static void start() { welt(); setup(); lauf(7); }
 static void bereit() { start(); druck(1.3); lauf(1.5); kopfGier = 40; lauf(1); SOLL(fabs(pan() - 40) < 4, "folgt nicht: %.0f statt 40 Grad", pan()); }
@@ -24,7 +26,7 @@ static void bereit() { start(); druck(1.3); lauf(1.5); kopfGier = 40; lauf(1); S
 static double weg(int achse, double s) { double a = 1e9, b = -1e9; uint64_t e = us + (uint64_t)(s*1e6); while (us < e) { loop(); weiter(20); double v = achse ? tilt() : pan(); a = std::min(a, v); b = std::max(b, v); } return b - a; }
 
 int main() {
-  fall("Normalbetrieb: kalibrieren, folgen, kurzer Druck stellt fest", [] { bereit(); druck(.2); lauf(2); SOLL(gerade(), "nicht fest: %.0f / %.0f", pan(), tilt()); druck(.2); lauf(1); SOLL(fabs(pan() - 40) < 4, "folgt nicht wieder"); });
+  fall("Normalbetrieb: kalibrieren, folgen, kurzer Druck stellt fest", [] { bereit(); druck(.2); lauf(2); SOLL(gerade(), "nicht fest: %.0f / %.0f", pan(), tilt()); SOLL(an(), "Servos ohne Strom"); druck(.2); lauf(1); SOLL(fabs(pan() - 40) < 4, "folgt nicht wieder"); });
   puts("-- Lagesensor");
   fall("Sensor fehlt beim Einschalten: geradeaus, laeuft an, sobald er da ist", [] { sensorWeg = true; welt(); auto w = wahr; wahr = [w](double t) { if (t > 8) sensorWeg = false; return w(t); };
     setup(); lauf(8); SOLL(gerade(), "nicht geradeaus"); lauf(9); druck(1.3); lauf(1.5); kopfGier = 40; lauf(1); SOLL(fabs(pan() - 40) < 4, "folgt nicht: %.0f", pan()); });
@@ -58,6 +60,18 @@ int main() {
   fall("Kalibrieren mit leerem Akku: schuettelt statt «gut» zu nicken", [] { volt = 6.0; start(); tasterPin = LOW; double m = weg(0, 2.8); tasterPin = HIGH; lauf(1); SOLL(m > 15, "meldet gut, folgt aber nicht"); SOLL(gerade(), "nicht geradeaus"); });
   fall("Kalibrieren, waehrend die Lampe fest gestellt ist: folgt danach", [] { start(); druck(.2); druck(1.3); lauf(1.5); kopfGier = 40; lauf(1); SOLL(fabs(pan() - 40) < 4, "nickt, folgt aber nicht"); });
   fall("Langer Druck, waehrend das Helmsignal fehlt: schuettelt, alte Kalibrierung bleibt", [] { bereit(); funk::stumm = true; lauf(1.5); kopfGier = 0; tasterPin = LOW; double m = weg(0, 2.5); tasterPin = HIGH; SOLL(m > 15, "schuettelt nicht"); lauf(.5); funk::stumm = false; kopfGier = 30; lauf(7); SOLL(fabs(pan() - 30) < 6, "%.0f statt 30", pan()); });
+  puts("-- Abschaltung");
+  fall("Bike steht 30 min, Helm liegt daneben: Servos und Funk aus", [] { bereit(); lauf(1750); SOLL(an(), "zu frueh abgeschaltet"); lauf(80); SOLL(ausgeschaltet(), "nach 30 min noch an"); lauf(60); SOLL(ausgeschaltet(), "geht von selbst wieder an"); });
+  fall("Bike steht 30 min, Helm ausgeschaltet: aus", [] { bereit(); funk::eigenerDa = false; lauf(1830); SOLL(ausgeschaltet(), "noch an"); });
+  fall("Nie kalibriert und stehen gelassen: aus", [] { start(); lauf(1830); SOLL(ausgeschaltet(), "noch an"); });
+  fall("Akku leer und stehen gelassen: aus", [] { bereit(); volt = 6.1; lauf(1830); SOLL(ausgeschaltet(), "noch an"); });
+  fall("Aus, dann Taster: startet neu", [] { bereit(); lauf(1830); tasterPin = LOW; bool da = false; try { lauf(1); } catch (Geweckt&) { da = true; } SOLL(da, "wacht nicht auf"); });
+  fall("Aus und 20 ms Stoerung am Taster: bleibt aus", [] { bereit(); lauf(1830); for (int i = 0; i < 20; i++) { tasterPin = LOW; lauf(.02); tasterPin = HIGH; lauf(.5); } SOLL(ausgeschaltet(), "laeuft wieder"); });
+  fall("Taster klemmt beim Abschalten: bleibt aus, naechster Druck weckt", [] { bereit(); lauf(1700); tasterPin = LOW; lauf(1900); SOLL(ausgeschaltet(), "noch an"); tasterPin = HIGH; lauf(1); tasterPin = LOW; bool da = false; try { lauf(1); } catch (Geweckt&) { da = true; } SOLL(da, "wacht nicht auf"); });
+  fall("Fahrt, 40 min: bleibt an", [] { bereit(); auto w = wahr; ruettelnG = .2; wahr = [w](double t) { w(t); return stellung(bikeW + 6*sin(t*2), 2*sin(t*3)); }; lauf(2400); SOLL(an(), "waehrend der Fahrt abgeschaltet"); });
+  fall("Bike ganz ruhig, aber der Kopf bewegt sich, 40 min: bleibt an und folgt", [] { bereit(); for (int i = 0; i < 24; i++) { kopfGier = 30; lauf(50); kopfGier = 0; lauf(50); } SOLL(an(), "abgeschaltet, obwohl jemand schaut"); kopfGier = 30; lauf(1); SOLL(fabs(pan() - 30) < 9, "%.0f statt 30", pan()); });
+  fall("Kurzer Stoss nach 29 min: die Zeit beginnt neu", [] { bereit(); lauf(1740); bikeRate = 60; lauf(.5); bikeRate = 0; lauf(1740); SOLL(an(), "zu frueh abgeschaltet"); lauf(120); SOLL(ausgeschaltet(), "danach nie mehr"); });
+  fall("Lagesensor tot: schaltet nie ab, weil unklar ist, ob das Bike faehrt", [] { bereit(); sensorWeg = true; lauf(2000); SOLL(an() && gerade(), "abgeschaltet"); });
   puts("-- Dauer");
   fall("Ueberlauf der Uhr nach 49 Tagen: keine Stoerung", [] { uhrStart = 0xFFFFFFFFu - 14000; bereit(); lauf(6); SOLL(fabs(pan() - 40) < 9, "%.0f statt 40", pan()); });
   fall("20 min Zufallsstoerungen: Servos immer in den Grenzen, jede Stoerung endet geradeaus", [] { bereit(); static bool drin = true;

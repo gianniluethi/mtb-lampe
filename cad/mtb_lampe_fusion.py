@@ -217,6 +217,8 @@ def build():
          ('Taster', add(box(-36, -30, -3, 3, 19.6, 23.2), cz(-33, 0, 23.1, 31.8, 1.75)), STEEL), ('Widerstaende', wid, BLUE))
     part('E_Regler_D24V5F5', 'B', False, ('Platine', box(-16.5, -3.5, 4.9, 6.4, 3.4, 13.6), GREEN), ('Drossel', box(-13, -8, 6.4, 7.9, 6, 11), DARK))
     part('E_Elko_470uF_16V', 'B', False, ('Elko', cx(-16, -4, -9, 7.6, 4.0), BLUE))
+    part('E_Servoschalter_Pololu_2810', 'B', False, ('Platine', box(6.7, 8.3, -7.62, 7.62, 9.5, 24.7), GREEN),   # klebt vorne am Schwenkservo
+         ('Bauteile', box(8.3, 10.8, -5, 5, 12, 22.5), DARK))                                     # Hoehe ANNAHME, Pololu nennt nur die Platine
     part('E_Silikon_Verguss', 'B', False, ('Servokabel', box(-26.1, -17.9, 16.6, 24, 12.3, 15.7), GREY), ('Akkukabel', cy(-22, -24, -16.6, 14, 2.5), GREY))
 
     # --- Wechselfuesse --------------------------------------------------------------

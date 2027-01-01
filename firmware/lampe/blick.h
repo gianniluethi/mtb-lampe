@@ -63,6 +63,28 @@ class Sensorwache {
   static void zaehl(uint16_t& n, bool ja) { n = ja ? (n < 1000 ? n + 1 : n) : 0; }
 };
 
+// ---------- Abschaltung: niemand faehrt mehr ----------
+// Zaehlt nur, wenn das Bike steht UND der Kopf still ist oder der Helm aus ist. Wer den Helm traegt, bewegt ihn immer.
+// Verglichen wird ueber je 1 s, damit langsames Wandern des Helmsensors nicht als Bewegung gilt.
+const int AUS_NACH_S = 30*60;
+class Abschaltung {
+ public:
+  void wach() { n = 0; }
+  bool neu(bool steht, bool signal, Q helm, float dt) {     // true = Servos und Funk duerfen aus
+    if (!steht) n = 0;
+    if (!signal) war = false;
+    if ((t += dt) >= 1) {
+      t -= 1; n++;
+      float c = fabsf(alt.w*helm.w + alt.x*helm.x + alt.y*helm.y + alt.z*helm.z);
+      if (signal && war && c < 0.99966f) n = 0;             // Kopf mehr als 3 Grad in 1 s gedreht
+      alt = helm; war = signal;
+    }
+    return n >= AUS_NACH_S;
+  }
+ private:
+  Q alt { 1, 0, 0, 0 }; float t = 0; int n = 0; bool war = false;
+};
+
 // ---------- Lage aus Drehraten- und Beschleunigungssensor ----------
 class Lage {
  public:
