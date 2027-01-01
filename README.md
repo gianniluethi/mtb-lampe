@@ -35,7 +35,7 @@ Der Ausfalltest lässt die echten Programme am PC gegen einen nachgebildeten XIA
 
 ## Zuletzt verbessert
 
-- **Abschaltung:** Stehen Bike und Helm 30 Minuten still, trennt ein kleiner Schalter (Pololu 2810) die Servos vom Akku. Ein Druck auf den Taster weckt die Lampe. Ein voller 3,5-Ah-Akku hält so gerechnet rund 11 Wochen statt 3 Tage. Im STEP-Modell und auf den Bildern fehlt der Schalter noch.
+- **Abschaltung:** Stehen Bike und Helm 30 Minuten still, trennt ein kleiner Schalter (Pololu 2810) die Servos vom Akku. Ein Druck auf den Taster weckt die Lampe. Ein voller 3,5-Ah-Akku hält so gerechnet rund 11 Wochen statt 3 Tage.
 - **Stärkere Servos:** KST X08 Plus statt X08. Der alte hält bei einem Schlag von 40 g nur das 0,7-Fache der nötigen Kraft, der neue das 1,4-Fache.
 - **Ausgewogen:** Drei Stahlstifte in der Gabel gleichen das Gewicht des Neigeservos aus.
 - **Ruhiger beim Rütteln:** Das Programm mittelt die Schwerkraft, statt jeder Messung zu glauben. In der simulierten Abfahrt mit 40-g-Schlägen weicht die Richtung höchstens 4,3° ab statt 8,2°.
@@ -69,7 +69,7 @@ Zwei Punkte sind offen: Servospitzen können die Akkuwarnung der Piko zu früh a
 | Reaktion | 20° in rund 70 ms, 60° in rund 155 ms | simuliert |
 | Bereich | 60° links und rechts, 5° hoch, 25° runter | im Programm begrenzt |
 | Leuchtdauer mit 3,5 Ah | 1:15 h bei 20 W, 2:30 h bei 10 W, mit Servos rund 1:10 und 2:05 h | Angabe von Lupine, Servos gerechnet |
-| Gewicht | 214 g mit Piko und Garmin-Fuss, ohne Akku | aus dem CAD |
+| Gewicht | 215 g mit Piko und Garmin-Fuss, ohne Akku | aus dem CAD |
 
 ## Halterungen
 
