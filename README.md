@@ -103,10 +103,20 @@ Die Nummern gehören zur Lötliste in der Bauanleitung. Der [Schaltplan des Helm
 
 ## Loslegen
 
-1. Lade das Projekt herunter und öffne `docs/anleitung.html` im Browser. GitHub zeigt bei dieser Datei nur den Quelltext.
-2. Miss deine Piko nach und trage die Masse oben in `cad/mtb_lampe_fusion.py` ein.
+1. Lade das Projekt herunter und öffne `docs/anleitung.html` im Browser. GitHub zeigt bei dieser Datei nur den Quelltext. Du kannst sie auch drucken, rund 28 Seiten.
+2. Halte die Reihenfolge der Anleitung ein: wählen, einkaufen, drucken, programmieren, bauen, testen. Jeder Abschnitt beim Bauen endet mit einer Kontrolle.
 3. Drucke zuerst `P05`, `P09` und deinen Fuss und prüfe, ob sie passen.
-4. Teste das leere Gehäuse unter der Dusche, bevor die Elektronik hineinkommt.
+
+## Als Nächstes
+
+Das bringt am meisten, in dieser Reihenfolge:
+
+1. Piko und Servohorn nachmessen und die Probeteile drucken.
+2. Mit Lupine klären, ob der Abzweig im Kabel erlaubt ist. Sonst bekommt der Gimbal einen eigenen Akku.
+3. Die Elektronik auf der Werkbank aufbauen und Strom, Spannungseinbruch und Servosignal messen. Das Signal hat mit 3,3 V keine Reserve, ein Pegelwandler auf 5 V wäre sicherer.
+4. Einen Schalter oder eine Abschaltung einbauen. Heute leert die Elektronik den Akku in rund drei Tagen, wenn er angesteckt bleibt.
+5. Wassertest mit leerem Gehäuse, dann Testfahrt bei Tag.
+6. Die Masse für Wahoo und Hammerhead an echten Halterungen prüfen.
 
 ## Tests
 
